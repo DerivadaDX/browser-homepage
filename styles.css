@@ -1,0 +1,49 @@
+body {
+  background-color: #000;
+  color: #f5f5f5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.hero.is-black {
+  background-color: transparent;
+}
+
+.shortcut-card {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 1.5rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  height: 100%;
+}
+
+.shortcut-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
+}
+
+.shortcut-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 3rem;
+  width: 3rem;
+  margin-bottom: 0.75rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.08);
+  font-weight: 600;
+  font-size: 1.25rem;
+  color: #f5f5f5;
+}
+
+.shortcut-icon img {
+  height: 1.5rem;
+  width: 1.5rem;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+}
+
+a.shortcut-card:hover {
+  color: inherit;
+}
