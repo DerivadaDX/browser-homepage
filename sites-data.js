@@ -25,9 +25,9 @@ window.siteLinks = [
     faviconUrl: 'assets/favicons/linkedin.png',
   },
   {
-    name: 'Tareas',
-    url: 'https://trello.com/',
-    faviconUrl: 'assets/favicons/trello.png',
+    name: 'GitHub',
+    url: 'https://github.com/DerivadaDX/',
+    faviconUrl: 'assets/favicons/github.svg',
   },
   {
     name: 'KikmevaDX',
@@ -53,5 +53,10 @@ window.siteLinks = [
     name: 'ChatGPT',
     url: 'https://chatgpt.com/',
     faviconUrl: 'assets/favicons/chatgpt.png',
+  },
+  {
+    name: 'Tareas',
+    url: 'https://trello.com/',
+    faviconUrl: 'assets/favicons/trello.png',
   },
 ];
