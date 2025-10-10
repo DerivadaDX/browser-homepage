@@ -19,8 +19,6 @@ function renderShortcuts(links, grid) {
     const item = document.createElement('a');
     item.className = 'shortcut-item';
     item.href = link.url;
-    item.target = '_blank';
-    item.rel = 'noopener noreferrer';
     item.setAttribute('role', 'listitem');
 
     const faviconNode = createFaviconNode(link);
