@@ -3,27 +3,19 @@
 
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Accesos rápidos</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <title>Home</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 
 <body>
-  <section class="hero is-black">
-    <div class="hero-body">
-      <div class="container has-text-centered">
-        <h1 class="title has-text-white">Accesos rápidos</h1>
-        <h2 class="subtitle has-text-grey-light">Tu tablero personal de enlaces favoritos</h2>
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container">
-      <div id="shortcuts-container"></div>
-    </div>
-  </section>
+  <main class="layout">
+    <section class="layout-column" aria-label="Accesos directos">
+      <div id="shortcuts-container" class="shortcuts-grid" role="list"></div>
+    </section>
+    <section class="layout-column" aria-label="Sección central"></section>
+    <section class="layout-column" aria-label="Sección derecha"></section>
+  </main>
 
   <script src="./sites-data.js"></script>
   <script src="./main.js"></script>

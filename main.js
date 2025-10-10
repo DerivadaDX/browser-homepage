@@ -6,6 +6,7 @@ function main() {
     return;
   }
 
+  grid.innerHTML = '';
   renderShortcuts(links, grid);
 }
 
@@ -20,18 +21,15 @@ function renderShortcuts(links, grid) {
     item.href = link.url;
     item.target = '_blank';
     item.rel = 'noopener noreferrer';
-
-    const tile = document.createElement('span');
-    tile.className = 'shortcut-tile';
+    item.setAttribute('role', 'listitem');
 
     const faviconNode = createFaviconNode(link);
-    tile.appendChild(faviconNode);
 
     const label = document.createElement('span');
     label.className = 'shortcut-label';
     label.textContent = link.name;
 
-    item.appendChild(tile);
+    item.appendChild(faviconNode);
     item.appendChild(label);
 
     grid.appendChild(item);
@@ -42,37 +40,28 @@ function createFaviconNode(link) {
   const iconContainer = document.createElement('span');
   iconContainer.className = 'shortcut-icon';
 
-  const faviconUrl = buildFaviconUrl(link.url, link.faviconUrl);
-  if (faviconUrl) {
+  if (link.faviconUrl) {
     const img = document.createElement('img');
-    img.src = faviconUrl;
+    img.src = link.faviconUrl;
     img.alt = `Favicon de ${link.name}`;
     img.loading = 'lazy';
     img.onerror = () => {
       img.remove();
-      iconContainer.textContent = (link.name || '?').charAt(0).toUpperCase();
+      iconContainer.textContent = getInitial(link.name);
     };
 
     iconContainer.appendChild(img);
   } else {
-    iconContainer.textContent = (link.name || '?').charAt(0).toUpperCase();
+    iconContainer.textContent = getInitial(link.name);
   }
 
   return iconContainer;
 }
 
-function buildFaviconUrl(rawUrl, override) {
-  if (override) {
-    return override;
-  }
-
-  try {
-    const parsed = new URL(rawUrl);
-    const faviconUrl = `https://www.google.com/s2/favicons?sz=64&domain_url=${encodeURIComponent(parsed.origin)}`;
-    return faviconUrl;
-  } catch (error) {
-    return '';
-  }
+function getInitial(name) {
+  const cleaned = (name || '?').trim();
+  const initial = cleaned.charAt(0).toUpperCase() || '?';
+  return initial;
 }
 
 window.addEventListener('DOMContentLoaded', main);

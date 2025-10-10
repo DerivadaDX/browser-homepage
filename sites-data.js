@@ -1,34 +1,57 @@
 window.siteLinks = [
   {
     name: 'Gmail',
-    url: 'https://mail.google.com'
-  },
-  {
-    name: 'Calendario',
-    url: 'https://calendar.google.com'
+    url: 'https://mail.google.com/mail/u/1',
+    faviconUrl: 'assets/favicons/gmail.png',
   },
   {
     name: 'Drive',
-    url: 'https://drive.google.com'
+    url: 'https://drive.google.com/drive/u/0/my-drive',
+    faviconUrl: 'assets/favicons/drive.png',
   },
   {
-    name: 'YouTube',
-    url: 'https://www.youtube.com'
+    name: 'MercadoLibre',
+    url: 'https://www.mercadolibre.com.ar/',
+    faviconUrl: 'assets/favicons/mercadolibre.png',
   },
   {
-    name: 'GitHub',
-    url: 'https://github.com'
+    name: 'MercadoPago',
+    url: 'https://www.mercadopago.com.ar/home',
+    faviconUrl: 'assets/favicons/mercadopago.png',
   },
   {
-    name: 'Stack Overflow',
-    url: 'https://stackoverflow.com'
+    name: 'LinkedIn',
+    url: 'https://www.linkedin.com/messaging/',
+    faviconUrl: 'assets/favicons/linkedin.png',
   },
   {
-    name: 'Notion',
-    url: 'https://www.notion.so'
+    name: 'Tareas',
+    url: 'https://trello.com/',
+    faviconUrl: 'assets/favicons/trello.png',
   },
   {
-    name: 'WhatsApp Web',
-    url: 'https://web.whatsapp.com'
-  }
+    name: 'KikmevaDX',
+    url: 'https://docs.google.com/spreadsheets/',
+    faviconUrl: 'assets/favicons/sheets.png',
+  },
+  {
+    name: 'Pedidos',
+    url: 'https://docs.google.com/spreadsheets/',
+    faviconUrl: 'assets/favicons/sheets.png',
+  },
+  {
+    name: 'Control',
+    url: 'https://docs.google.com/spreadsheets/',
+    faviconUrl: 'assets/favicons/sheets.png',
+  },
+  {
+    name: 'Claude',
+    url: 'https://claude.ai/new',
+    faviconUrl: 'assets/favicons/claude.png',
+  },
+  {
+    name: 'ChatGPT',
+    url: 'https://chatgpt.com/',
+    faviconUrl: 'assets/favicons/chatgpt.png',
+  },
 ];
