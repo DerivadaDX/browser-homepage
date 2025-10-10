@@ -15,31 +15,26 @@ function renderShortcuts(links, grid) {
       return;
     }
 
-    const column = document.createElement('div');
-    column.className = 'column is-one-quarter-desktop is-one-third-tablet is-half-mobile';
+    const item = document.createElement('a');
+    item.className = 'shortcut-item';
+    item.href = link.url;
+    item.target = '_blank';
+    item.rel = 'noopener noreferrer';
 
-    const anchor = document.createElement('a');
-    anchor.className = 'shortcut-card box has-text-centered';
-    anchor.href = link.url;
-    anchor.target = '_blank';
-    anchor.rel = 'noopener noreferrer';
+    const tile = document.createElement('span');
+    tile.className = 'shortcut-tile';
 
     const faviconNode = createFaviconNode(link);
-    anchor.appendChild(faviconNode);
+    tile.appendChild(faviconNode);
 
-    const title = document.createElement('p');
-    title.className = 'title is-5 has-text-white';
-    title.textContent = link.name;
+    const label = document.createElement('span');
+    label.className = 'shortcut-label';
+    label.textContent = link.name;
 
-    const subtitle = document.createElement('p');
-    subtitle.className = 'subtitle is-6 has-text-grey-light';
-    subtitle.textContent = link.subtitle || '';
+    item.appendChild(tile);
+    item.appendChild(label);
 
-    anchor.appendChild(title);
-    anchor.appendChild(subtitle);
-
-    column.appendChild(anchor);
-    grid.appendChild(column);
+    grid.appendChild(item);
   });
 }
 
