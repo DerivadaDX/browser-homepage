@@ -11,7 +11,7 @@ function main() {
 }
 
 function renderShortcuts(links, grid) {
-  links.forEach((link) => {
+  links.forEach(link => {
     if (!link || !link.name || !link.url) {
       return;
     }

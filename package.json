@@ -1,0 +1,16 @@
+{
+  "name": "browser-homepage",
+  "version": "1.0.0",
+  "description": "Homepage para browser con accesos directos.",
+  "type": "commonjs",
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write \"**/*.{js,css,html,json,md}\"",
+    "release": "standard-version"
+  },
+  "devDependencies": {
+    "eslint": "^9.37.0",
+    "prettier": "^3.6.2",
+    "standard-version": "^9.5.0"
+  }
+}
