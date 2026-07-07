@@ -30,7 +30,12 @@ window.siteLinks = [
     faviconUrl: 'assets/favicons/github.svg',
   },
   {
-    name: 'KikmevaDX',
+    name: 'KDX',
+    url: 'https://docs.google.com/spreadsheets/',
+    faviconUrl: 'assets/favicons/sheets.png',
+  },
+  {
+    name: 'Precios',
     url: 'https://docs.google.com/spreadsheets/',
     faviconUrl: 'assets/favicons/sheets.png',
   },
