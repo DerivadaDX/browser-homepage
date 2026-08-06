@@ -6,6 +6,7 @@
   "scripts": {
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{js,css,html,json,md}\"",
+    "release": "bash ./tools/release.sh",
     "version": "commit-and-tag-version --skip.commit --skip.tag"
   },
   "devDependencies": {
