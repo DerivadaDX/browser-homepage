@@ -14,11 +14,12 @@ Editar `sites-data.js` para agregar, quitar o reordenar accesos. Asegurarse de c
 de `assets/favicons/`. Si no se copia un ícono, se usa la primera letra del nombre del sitio como fallback.
 
 Scripts disponibles:
+
 - `npm run format`: formatea HTML/CSS/JS/JSON/Markdown con Prettier.
 - `npm run lint`: ejecuta ESLint en el proyecto.
-- `npm run release`: genera una versión usando `standard-version`.
+- `npm run version`: genera una versión usando `commit-and-tag-version` sin crear el commit ni el tag.
 
-Para el versionado se tiene que ejecutar `release` y hacer un commit con título `chore(release): x.y.z`. Después se
+Para el versionado se tiene que ejecutar `version` y hacer un commit con título `chore(release): x.y.z`. Después se
 tiene que taggear el commit con `git tag vx.y.z` y pushearlo `git push --tags`.
 
 ## Estructura

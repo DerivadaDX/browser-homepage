@@ -6,11 +6,11 @@
   "scripts": {
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{js,css,html,json,md}\"",
-    "release": "standard-version"
+    "version": "commit-and-tag-version --skip.commit --skip.tag"
   },
   "devDependencies": {
+    "commit-and-tag-version": "^13.0.0",
     "eslint": "^9.37.0",
-    "prettier": "^3.6.2",
-    "standard-version": "^9.5.0"
+    "prettier": "^3.6.2"
   }
 }
