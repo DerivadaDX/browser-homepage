@@ -1,14 +1,18 @@
 .home-grid {
   --shortcut-width: 72px;
-
+  --shortcut-height: 80px;
   display: grid;
+  min-height: calc(100vh - 64px);
   grid-template-columns: repeat(auto-fill, var(--shortcut-width));
+  grid-auto-rows: var(--shortcut-height);
   gap: 20px 0;
+  align-content: start;
 }
 
 .shortcut {
   display: flex;
   width: var(--shortcut-width);
+  height: var(--shortcut-height);
   padding: 0;
   border: 0;
   flex-direction: column;
@@ -18,10 +22,20 @@
   color: inherit;
   font: inherit;
   text-decoration: none;
+  touch-action: none;
+  user-select: none;
 }
 
-.shortcut-add {
-  cursor: pointer;
+.shortcut-dragging {
+  opacity: 0.45;
+}
+
+.shortcut-drop-target {
+  width: var(--shortcut-width);
+  height: var(--shortcut-height);
+  border: 2px dashed #8ab4f8;
+  border-radius: 18px;
+  pointer-events: none;
 }
 
 .shortcut-icon {
@@ -31,6 +45,7 @@
   place-items: center;
   border-radius: 18px;
   background: #202124;
+  pointer-events: none;
   transition:
     background-color 160ms ease,
     transform 160ms ease;
@@ -39,13 +54,6 @@
 .shortcut-icon img {
   width: 32px;
   height: 32px;
-}
-
-.shortcut-icon img.shortcut-add-icon {
-  display: block;
-  width: 32px;
-  height: 32px;
-  filter: brightness(0) invert(1);
 }
 
 .shortcut-initial {
@@ -57,7 +65,7 @@
   width: 100%;
   overflow: hidden;
   font-size: 13px;
-  line-height: 1.25;
+  line-height: 16px;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -108,6 +116,10 @@
   cursor: pointer;
   font: inherit;
   text-align: left;
+}
+
+.shortcut-context-action[hidden] {
+  display: none;
 }
 
 .shortcut-context-icon {

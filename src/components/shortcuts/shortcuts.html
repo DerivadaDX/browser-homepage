@@ -1,13 +1,10 @@
-<nav id="shortcut-grid" class="home-grid" aria-label="Accesos directos">
-  <button id="add-shortcut-button" class="shortcut shortcut-add" type="button">
-    <span class="shortcut-icon">
-      <img class="shortcut-add-icon" src="./components/shortcuts/plus.svg" alt="" aria-hidden="true" />
-    </span>
-    <span class="shortcut-label">Add</span>
-  </button>
-</nav>
+<nav id="shortcut-grid" class="home-grid" aria-label="Accesos directos" tabindex="-1"></nav>
 
 <div id="shortcut-context-menu" class="shortcut-context-menu" role="menu" hidden>
+  <button id="add-shortcut" class="shortcut-context-action" type="button" role="menuitem">
+    <img class="shortcut-context-icon" src="./components/shortcuts/plus.svg" alt="" aria-hidden="true" />
+    <span>Add</span>
+  </button>
   <button id="edit-shortcut" class="shortcut-context-action" type="button" role="menuitem">
     <img class="shortcut-context-icon" src="./components/shortcuts/pencil.svg" alt="" aria-hidden="true" />
     <span>Edit</span>

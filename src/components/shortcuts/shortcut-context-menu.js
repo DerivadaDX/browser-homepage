@@ -54,6 +54,9 @@
     const editActiveShortcut = () => {
       handleShortcutContextMenuAction(options.onEdit, options.contextMenu, contextMenuState);
     };
+    const addShortcut = () => {
+      handleAddShortcutContextMenuAction(options.onAdd, options.contextMenu);
+    };
     const removeActiveShortcut = () => {
       handleShortcutContextMenuAction(options.onRemove, options.contextMenu, contextMenuState);
     };
@@ -65,6 +68,7 @@
     };
 
     options.grid.addEventListener('contextmenu', openShortcutContextMenu);
+    options.addButton.addEventListener('click', addShortcut);
     options.editButton.addEventListener('click', editActiveShortcut);
     options.removeButton.addEventListener('click', removeActiveShortcut);
     document.addEventListener('pointerdown', closeShortcutContextMenuOutside);
@@ -74,20 +78,28 @@
   function handleShortcutContextMenuOpening(event, options, contextMenuState) {
     const eventTarget = event.target;
     const hasElementTarget = eventTarget instanceof Element;
-    const shortcut = hasElementTarget ? eventTarget.closest('.shortcut:not(.shortcut-add)') : null;
+    const shortcut = hasElementTarget ? eventTarget.closest('.shortcut') : null;
     const isRenderedShortcut = shortcut && options.grid.contains(shortcut);
-
-    if (!isRenderedShortcut) {
-      return;
-    }
 
     event.preventDefault();
 
-    const shortcutIndexText = shortcut.dataset.shortcutIndex;
-    const shortcutIndex = Number.parseInt(shortcutIndexText, 10);
+    const shortcutIndexText = isRenderedShortcut ? shortcut.dataset.shortcutIndex : null;
+    const shortcutIndex = isRenderedShortcut ? Number.parseInt(shortcutIndexText, 10) : null;
     contextMenuState.activeShortcutIndex = shortcutIndex;
 
+    synchronizeContextMenuActions(options, isRenderedShortcut);
     showShortcutContextMenu(options.contextMenu, event.clientX, event.clientY);
+  }
+
+  function synchronizeContextMenuActions(options, isRenderedShortcut) {
+    options.addButton.hidden = isRenderedShortcut;
+    options.editButton.hidden = !isRenderedShortcut;
+    options.removeButton.hidden = !isRenderedShortcut;
+  }
+
+  function handleAddShortcutContextMenuAction(action, contextMenu) {
+    action();
+    hideShortcutContextMenu(contextMenu);
   }
 
   function handleShortcutContextMenuAction(action, contextMenu, contextMenuState) {

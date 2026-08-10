@@ -4,6 +4,10 @@
   const storageKey = 'browser-homepage.shortcuts';
   const apiIconSource = 'api';
   const uploadedIconSource = 'upload';
+  const shortcutWidth = 72;
+  const shortcutHeight = 80;
+  const shortcutRowGap = 20;
+  const dragMovementThreshold = 6;
 
   function main() {
     const shortcutElements = resolveShortcutElements();
@@ -16,7 +20,7 @@
     const shortcuts = loadShortcuts();
     const shortcutInteractionState = createShortcutInteractionState();
 
-    renderStoredShortcuts(shortcuts, shortcutElements.addButton);
+    renderStoredShortcuts(shortcuts, shortcutElements.grid);
     registerShortcutInteractions(shortcutElements, shortcuts, shortcutInteractionState);
   }
 
@@ -28,6 +32,15 @@
       iconPreviewObjectUrl: null,
       iconPreviewSource: 'initial',
       shouldUseAutomaticIcon: false,
+      dragPointerId: null,
+      dragOriginX: null,
+      dragOriginY: null,
+      draggedShortcutIndex: null,
+      draggedShortcutElement: null,
+      dropPosition: null,
+      dropTargetElement: null,
+      isDraggingShortcut: false,
+      suppressNextShortcutClick: false,
     };
     return shortcutInteractionState;
   }
@@ -59,11 +72,16 @@
       );
       return shouldHideContextMenu;
     };
+    const addShortcut = () => {
+      openShortcutAddDialog(shortcutElements, shortcutInteractionState);
+    };
     const contextMenuOptions = {
       grid: shortcutElements.grid,
       contextMenu: shortcutElements.contextMenu,
+      addButton: shortcutElements.addShortcutButton,
       editButton: shortcutElements.editShortcutButton,
       removeButton: shortcutElements.removeShortcutButton,
+      onAdd: addShortcut,
       onEdit: editShortcut,
       onRemove: removeActiveShortcut,
     };
@@ -73,8 +91,8 @@
 
   function resolveShortcutElements() {
     const grid = document.getElementById('shortcut-grid');
-    const addButton = document.getElementById('add-shortcut-button');
     const contextMenu = document.getElementById('shortcut-context-menu');
+    const addShortcutButton = document.getElementById('add-shortcut');
     const editShortcutButton = document.getElementById('edit-shortcut');
     const removeShortcutButton = document.getElementById('remove-shortcut');
     const dialog = document.getElementById('shortcut-dialog');
@@ -94,8 +112,8 @@
     const formError = document.getElementById('shortcut-form-error');
     const shortcutElements = {
       grid,
-      addButton,
       contextMenu,
+      addShortcutButton,
       editShortcutButton,
       removeShortcutButton,
       dialog,
@@ -121,8 +139,8 @@
   function hasRequiredShortcutElements(shortcutElements) {
     const hasRequiredElements =
       shortcutElements.grid &&
-      shortcutElements.addButton &&
       shortcutElements.contextMenu &&
+      shortcutElements.addShortcutButton &&
       shortcutElements.editShortcutButton &&
       shortcutElements.removeShortcutButton &&
       shortcutElements.dialog &&
@@ -142,21 +160,287 @@
     return hasRequiredElements;
   }
 
-  function renderStoredShortcuts(shortcuts, addButton) {
+  function renderStoredShortcuts(shortcuts, grid) {
     for (let shortcutIndex = 0; shortcutIndex < shortcuts.length; shortcutIndex += 1) {
       const shortcut = shortcuts[shortcutIndex];
-      renderShortcut(shortcut, shortcutIndex, addButton);
+      renderShortcut(shortcut, shortcutIndex, grid);
     }
+
+    renderShortcutPositions(grid, shortcuts);
   }
 
   function registerShortcutInteractions(shortcutElements, shortcuts, shortcutInteractionState) {
-    registerDialogOpenInteraction(shortcutElements, shortcutInteractionState);
     registerDialogCloseInteractions(shortcutElements);
+    registerShortcutDragInteractions(shortcutElements, shortcuts, shortcutInteractionState);
     registerContextMenuApiInteraction(shortcutElements, shortcuts, shortcutInteractionState);
     registerFieldErrorClearingInteractions(shortcutElements, shortcutInteractionState);
     registerIconPreviewInteractions(shortcutElements, shortcutInteractionState);
     registerFormSubmissionInteraction(shortcutElements, shortcuts, shortcutInteractionState);
     registerDialogResetInteraction(shortcutElements, shortcutInteractionState);
+  }
+
+  function registerShortcutDragInteractions(shortcutElements, shortcuts, shortcutInteractionState) {
+    const beginShortcutDrag = event => {
+      handleShortcutDragPointerDown(event, shortcutElements.grid, shortcutInteractionState);
+    };
+    const updateShortcutDrag = event => {
+      handleShortcutDragPointerMove(event, shortcutElements.grid, shortcutInteractionState);
+    };
+    const finishShortcutDrag = event => {
+      handleShortcutDragPointerUp(event, shortcutElements.grid, shortcuts, shortcutInteractionState);
+    };
+    const cancelShortcutDrag = event => {
+      handleShortcutDragPointerCancel(event, shortcutInteractionState);
+    };
+    const suppressDraggedShortcutClick = event => {
+      handleShortcutClickAfterDrag(event, shortcutElements.grid, shortcutInteractionState);
+    };
+    const suppressContextMenuWhileDragging = event => {
+      if (shortcutInteractionState.isDraggingShortcut) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    const repositionShortcuts = () => {
+      renderShortcutPositions(shortcutElements.grid, shortcuts);
+    };
+
+    shortcutElements.grid.addEventListener('pointerdown', beginShortcutDrag);
+    shortcutElements.grid.addEventListener('pointermove', updateShortcutDrag);
+    shortcutElements.grid.addEventListener('pointerup', finishShortcutDrag);
+    shortcutElements.grid.addEventListener('pointercancel', cancelShortcutDrag);
+    shortcutElements.grid.addEventListener('click', suppressDraggedShortcutClick, true);
+    shortcutElements.grid.addEventListener('contextmenu', suppressContextMenuWhileDragging, true);
+    window.addEventListener('resize', repositionShortcuts);
+  }
+
+  function handleShortcutDragPointerDown(event, grid, shortcutInteractionState) {
+    const usesPrimaryPointerButton = event.button === 0;
+    const hasActiveDragPointer = shortcutInteractionState.dragPointerId !== null;
+    const eventTarget = event.target;
+    const hasElementTarget = eventTarget instanceof Element;
+    const shortcutElement = hasElementTarget ? eventTarget.closest('.shortcut') : null;
+    const isRenderedShortcut = shortcutElement && grid.contains(shortcutElement);
+
+    if (!usesPrimaryPointerButton || hasActiveDragPointer || !isRenderedShortcut) {
+      return;
+    }
+
+    const shortcutIndexText = shortcutElement.dataset.shortcutIndex;
+    const shortcutIndex = Number.parseInt(shortcutIndexText, 10);
+
+    shortcutInteractionState.dragPointerId = event.pointerId;
+    shortcutInteractionState.dragOriginX = event.clientX;
+    shortcutInteractionState.dragOriginY = event.clientY;
+    shortcutInteractionState.draggedShortcutIndex = shortcutIndex;
+    shortcutInteractionState.draggedShortcutElement = shortcutElement;
+    shortcutInteractionState.dropPosition = null;
+  }
+
+  function handleShortcutDragPointerMove(event, grid, shortcutInteractionState) {
+    const hasActivePointer = event.pointerId === shortcutInteractionState.dragPointerId;
+
+    if (!hasActivePointer) {
+      return;
+    }
+
+    if (!shortcutInteractionState.isDraggingShortcut) {
+      const horizontalMovement = event.clientX - shortcutInteractionState.dragOriginX;
+      const verticalMovement = event.clientY - shortcutInteractionState.dragOriginY;
+      const movementDistance = Math.hypot(horizontalMovement, verticalMovement);
+      const crossedDragThreshold = movementDistance >= dragMovementThreshold;
+
+      if (!crossedDragThreshold) {
+        return;
+      }
+
+      startShortcutDrag(grid, shortcutInteractionState);
+    }
+
+    event.preventDefault();
+
+    const dropPosition = resolveDropPosition(grid, event.clientX, event.clientY);
+    shortcutInteractionState.dropPosition = dropPosition;
+    renderDropTarget(grid, shortcutInteractionState, dropPosition);
+  }
+
+  function startShortcutDrag(grid, shortcutInteractionState) {
+    const draggedShortcutElement = shortcutInteractionState.draggedShortcutElement;
+    const dropTargetElement = document.createElement('span');
+
+    dropTargetElement.className = 'shortcut-drop-target';
+    dropTargetElement.setAttribute('aria-hidden', 'true');
+    grid.append(dropTargetElement);
+
+    shortcutInteractionState.dropTargetElement = dropTargetElement;
+    shortcutInteractionState.isDraggingShortcut = true;
+    draggedShortcutElement.classList.add('shortcut-dragging');
+    draggedShortcutElement.setPointerCapture(shortcutInteractionState.dragPointerId);
+  }
+
+  function resolveDropPosition(grid, pointerX, pointerY) {
+    const gridRectangle = grid.getBoundingClientRect();
+    const relativePointerX = pointerX - gridRectangle.left;
+    const relativePointerY = pointerY - gridRectangle.top;
+    const columnCount = resolveGridColumnCount(grid);
+    const occupiedGridWidth = columnCount * shortcutWidth;
+    const isInsideHorizontalBounds = relativePointerX >= 0 && relativePointerX < occupiedGridWidth;
+    const isInsideVerticalBounds = relativePointerY >= 0 && relativePointerY < gridRectangle.height;
+
+    if (!isInsideHorizontalBounds || !isInsideVerticalBounds) {
+      return null;
+    }
+
+    const columnIndex = Math.floor(relativePointerX / shortcutWidth);
+    const rowHeightWithGap = shortcutHeight + shortcutRowGap;
+    const rowIndex = Math.floor(relativePointerY / rowHeightWithGap);
+    const dropPosition = rowIndex * columnCount + columnIndex;
+    return dropPosition;
+  }
+
+  function renderDropTarget(grid, shortcutInteractionState, dropPosition) {
+    const dropTargetElement = shortcutInteractionState.dropTargetElement;
+
+    if (dropPosition === null) {
+      dropTargetElement.hidden = true;
+      return;
+    }
+
+    dropTargetElement.hidden = false;
+    applyGridPosition(dropTargetElement, dropPosition, resolveGridColumnCount(grid));
+  }
+
+  function handleShortcutDragPointerUp(event, grid, shortcuts, shortcutInteractionState) {
+    const hasActivePointer = event.pointerId === shortcutInteractionState.dragPointerId;
+
+    if (!hasActivePointer) {
+      return;
+    }
+
+    const completedDrag = shortcutInteractionState.isDraggingShortcut;
+    const draggedShortcutIndex = shortcutInteractionState.draggedShortcutIndex;
+    const dropPosition = shortcutInteractionState.dropPosition;
+
+    if (completedDrag && dropPosition !== null) {
+      moveShortcutToPosition(grid, shortcuts, draggedShortcutIndex, dropPosition);
+    }
+
+    if (completedDrag) {
+      shortcutInteractionState.suppressNextShortcutClick = true;
+      window.setTimeout(() => {
+        shortcutInteractionState.suppressNextShortcutClick = false;
+      }, 0);
+    }
+
+    resetShortcutDragState(shortcutInteractionState);
+  }
+
+  function handleShortcutDragPointerCancel(event, shortcutInteractionState) {
+    const hasActivePointer = event.pointerId === shortcutInteractionState.dragPointerId;
+
+    if (hasActivePointer) {
+      resetShortcutDragState(shortcutInteractionState);
+    }
+  }
+
+  function resetShortcutDragState(shortcutInteractionState) {
+    const draggedShortcutElement = shortcutInteractionState.draggedShortcutElement;
+    const dropTargetElement = shortcutInteractionState.dropTargetElement;
+
+    draggedShortcutElement?.classList.remove('shortcut-dragging');
+    dropTargetElement?.remove();
+
+    shortcutInteractionState.dragPointerId = null;
+    shortcutInteractionState.dragOriginX = null;
+    shortcutInteractionState.dragOriginY = null;
+    shortcutInteractionState.draggedShortcutIndex = null;
+    shortcutInteractionState.draggedShortcutElement = null;
+    shortcutInteractionState.dropPosition = null;
+    shortcutInteractionState.dropTargetElement = null;
+    shortcutInteractionState.isDraggingShortcut = false;
+  }
+
+  function handleShortcutClickAfterDrag(event, grid, shortcutInteractionState) {
+    if (!shortcutInteractionState.suppressNextShortcutClick) {
+      return;
+    }
+
+    const eventTarget = event.target;
+    const hasElementTarget = eventTarget instanceof Element;
+    const shortcutElement = hasElementTarget ? eventTarget.closest('.shortcut') : null;
+    const isRenderedShortcut = shortcutElement && grid.contains(shortcutElement);
+
+    if (isRenderedShortcut) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      shortcutInteractionState.suppressNextShortcutClick = false;
+    }
+  }
+
+  function moveShortcutToPosition(grid, shortcuts, shortcutIndex, dropPosition) {
+    const movedShortcut = shortcuts[shortcutIndex];
+
+    if (!movedShortcut || movedShortcut.position === dropPosition) {
+      return;
+    }
+
+    const occupiedShortcutIndex = shortcuts.findIndex(shortcut => shortcut.position === dropPosition);
+    const updatedShortcuts = shortcuts.map(shortcut => ({ ...shortcut }));
+    const updatedMovedShortcut = updatedShortcuts[shortcutIndex];
+    const originalPosition = updatedMovedShortcut.position;
+
+    updatedMovedShortcut.position = dropPosition;
+
+    if (occupiedShortcutIndex >= 0) {
+      const updatedOccupiedShortcut = updatedShortcuts[occupiedShortcutIndex];
+      updatedOccupiedShortcut.position = originalPosition;
+    }
+
+    const shortcutsSaved = saveShortcuts(updatedShortcuts);
+
+    if (!shortcutsSaved) {
+      return;
+    }
+
+    synchronizeShortcuts(shortcuts, updatedShortcuts);
+    renderShortcutPositions(grid, shortcuts);
+  }
+
+  function synchronizeShortcuts(shortcuts, updatedShortcuts) {
+    for (let shortcutIndex = 0; shortcutIndex < shortcuts.length; shortcutIndex += 1) {
+      shortcuts[shortcutIndex] = updatedShortcuts[shortcutIndex];
+    }
+  }
+
+  function renderShortcutPositions(grid, shortcuts) {
+    const columnCount = resolveGridColumnCount(grid);
+
+    for (let shortcutIndex = 0; shortcutIndex < shortcuts.length; shortcutIndex += 1) {
+      const shortcutSelector = `[data-shortcut-index="${shortcutIndex}"]`;
+      const shortcutElement = grid.querySelector(shortcutSelector);
+      const shortcut = shortcuts[shortcutIndex];
+
+      if (shortcutElement) {
+        applyGridPosition(shortcutElement, shortcut.position, columnCount);
+      }
+    }
+  }
+
+  function resolveGridColumnCount(grid) {
+    const availableWidth = grid.clientWidth;
+    const calculatedColumnCount = Math.floor(availableWidth / shortcutWidth);
+    const columnCount = Math.max(1, calculatedColumnCount);
+    return columnCount;
+  }
+
+  function applyGridPosition(element, position, columnCount) {
+    const columnIndex = position % columnCount;
+    const rowIndex = Math.floor(position / columnCount);
+    const gridColumn = columnIndex + 1;
+    const gridRow = rowIndex + 1;
+
+    element.style.gridColumn = String(gridColumn);
+    element.style.gridRow = String(gridRow);
   }
 
   function registerContextMenuApiInteraction(shortcutElements, shortcuts, shortcutInteractionState) {
@@ -240,7 +524,7 @@
   }
 
   function synchronizeRenderedShortcutIndexes(grid) {
-    const renderedShortcuts = grid.querySelectorAll('.shortcut:not(.shortcut-add)');
+    const renderedShortcuts = grid.querySelectorAll('.shortcut');
 
     for (let shortcutIndex = 0; shortcutIndex < renderedShortcuts.length; shortcutIndex += 1) {
       const renderedShortcut = renderedShortcuts[shortcutIndex];
@@ -254,29 +538,25 @@
     const previousShortcutIndex = removedShortcutIndex - 1;
     const previousShortcutSelector = `[data-shortcut-index="${previousShortcutIndex}"]`;
     const previousShortcut = shortcutElements.grid.querySelector(previousShortcutSelector);
-    const focusTarget = nextShortcut || previousShortcut || shortcutElements.addButton;
+    const focusTarget = nextShortcut || previousShortcut || shortcutElements.grid;
 
     focusTarget.focus();
   }
 
-  function registerDialogOpenInteraction(shortcutElements, shortcutInteractionState) {
-    const openDialog = () => {
-      shortcutInteractionState.activeShortcutIndex = null;
-      shortcutInteractionState.dialogMode = 'add';
-      shortcutElements.dialogTitle.textContent = 'New shortcut';
+  function openShortcutAddDialog(shortcutElements, shortcutInteractionState) {
+    shortcutInteractionState.activeShortcutIndex = null;
+    shortcutInteractionState.dialogMode = 'add';
+    shortcutElements.dialogTitle.textContent = 'New shortcut';
 
-      renderShortcutInitial(shortcutElements.iconPreview, shortcutElements.nameInput.value);
-      shortcutInteractionState.iconPreviewSource = 'initial';
-      shortcutInteractionState.shouldUseAutomaticIcon = false;
+    renderShortcutInitial(shortcutElements.iconPreview, shortcutElements.nameInput.value);
+    shortcutInteractionState.iconPreviewSource = 'initial';
+    shortcutInteractionState.shouldUseAutomaticIcon = false;
 
-      synchronizeIconRemoveButton(shortcutElements, shortcutInteractionState);
+    synchronizeIconRemoveButton(shortcutElements, shortcutInteractionState);
 
-      clearFormError(shortcutElements.formError);
-      shortcutElements.dialog.showModal();
-      shortcutElements.nameInput.focus();
-    };
-
-    shortcutElements.addButton.addEventListener('click', openDialog);
+    clearFormError(shortcutElements.formError);
+    shortcutElements.dialog.showModal();
+    shortcutElements.nameInput.focus();
   }
 
   function registerDialogCloseInteractions(shortcutElements) {
@@ -526,7 +806,9 @@
   }
 
   function addShortcut(shortcutElements, shortcuts, shortcut) {
-    const updatedShortcuts = [...shortcuts, shortcut];
+    const availablePosition = findFirstAvailableShortcutPosition(shortcuts);
+    const positionedShortcut = { ...shortcut, position: availablePosition };
+    const updatedShortcuts = [...shortcuts, positionedShortcut];
     const savedShortcut = saveShortcutsWithIconFallback(updatedShortcuts, shortcuts.length);
 
     if (!savedShortcut) {
@@ -536,13 +818,16 @@
 
     const shortcutIndex = shortcuts.length;
     shortcuts.push(savedShortcut);
-    renderShortcut(savedShortcut, shortcutIndex, shortcutElements.addButton);
+    renderShortcut(savedShortcut, shortcutIndex, shortcutElements.grid);
+    renderShortcutPositions(shortcutElements.grid, shortcuts);
     shortcutElements.dialog.close();
   }
 
   function updateShortcut(shortcutElements, shortcuts, shortcutIndex, shortcut) {
+    const existingShortcut = shortcuts[shortcutIndex];
+    const positionedShortcut = { ...shortcut, position: existingShortcut.position };
     const updatedShortcuts = [...shortcuts];
-    updatedShortcuts[shortcutIndex] = shortcut;
+    updatedShortcuts[shortcutIndex] = positionedShortcut;
 
     const savedShortcut = saveShortcutsWithIconFallback(updatedShortcuts, shortcutIndex);
 
@@ -643,7 +928,7 @@
       return;
     }
 
-    shortcutElements.addButton.focus();
+    shortcutElements.grid.focus();
   }
 
   function loadShortcuts() {
@@ -657,6 +942,7 @@
         return [];
       }
 
+      const occupiedPositions = new Set();
       const validShortcuts = storedShortcuts.reduce((shortcuts, storedShortcut) => {
         const hasStringName = typeof storedShortcut?.name === 'string';
         const storedName = hasStringName ? storedShortcut.name : '';
@@ -671,7 +957,10 @@
           const storedIconDataUrl = storedShortcut?.iconDataUrl;
           const iconDataUrl = readValidCachedIconDataUrl(storedIconDataUrl);
           const iconSource = readValidIconSource(storedShortcut?.iconSource, iconDataUrl);
-          const shortcut = createStoredShortcut(name, url, iconDataUrl, iconSource);
+          const position = resolveStoredShortcutPosition(storedShortcut?.position, occupiedPositions);
+          const shortcut = createStoredShortcut(name, url, iconDataUrl, iconSource, position);
+
+          occupiedPositions.add(position);
           shortcuts.push(shortcut);
         }
 
@@ -708,7 +997,7 @@
       return null;
     }
 
-    const fallbackShortcut = createStoredShortcut(shortcut.name, shortcut.url, null, null);
+    const fallbackShortcut = createStoredShortcut(shortcut.name, shortcut.url, null, null, shortcut.position);
     const fallbackShortcuts = [...shortcuts];
     fallbackShortcuts[changedShortcutIndex] = fallbackShortcut;
     const fallbackShortcutsSaved = saveShortcuts(fallbackShortcuts);
@@ -716,8 +1005,8 @@
     return savedShortcut;
   }
 
-  function createStoredShortcut(name, url, iconDataUrl, iconSource) {
-    const shortcut = { name, url };
+  function createStoredShortcut(name, url, iconDataUrl, iconSource, position) {
+    const shortcut = { name, url, position };
 
     if (iconDataUrl) {
       shortcut.iconDataUrl = iconDataUrl;
@@ -725,6 +1014,34 @@
     }
 
     return shortcut;
+  }
+
+  function resolveStoredShortcutPosition(value, occupiedPositions) {
+    const hasValidPosition = Number.isSafeInteger(value) && value >= 0;
+    const positionIsAvailable = hasValidPosition && !occupiedPositions.has(value);
+    const position = positionIsAvailable ? value : findFirstAvailablePosition(occupiedPositions);
+    return position;
+  }
+
+  function findFirstAvailableShortcutPosition(shortcuts) {
+    const occupiedPositions = new Set();
+
+    for (const shortcut of shortcuts) {
+      occupiedPositions.add(shortcut.position);
+    }
+
+    const availablePosition = findFirstAvailablePosition(occupiedPositions);
+    return availablePosition;
+  }
+
+  function findFirstAvailablePosition(occupiedPositions) {
+    let availablePosition = 0;
+
+    while (occupiedPositions.has(availablePosition)) {
+      availablePosition += 1;
+    }
+
+    return availablePosition;
   }
 
   function readValidIconSource(value, iconDataUrl) {
@@ -746,10 +1063,11 @@
     return iconDataUrl;
   }
 
-  function renderShortcut(shortcut, shortcutIndex, addButton) {
+  function renderShortcut(shortcut, shortcutIndex, grid) {
     const item = document.createElement('a');
     item.className = 'shortcut';
     item.href = shortcut.url;
+    item.draggable = false;
     item.dataset.shortcutIndex = shortcutIndex;
 
     const icon = document.createElement('span');
@@ -763,7 +1081,7 @@
     label.textContent = shortcut.name;
 
     item.append(icon, label);
-    addButton.before(item);
+    grid.append(item);
   }
 
   function renderShortcutIconContent(icon, shortcut) {
