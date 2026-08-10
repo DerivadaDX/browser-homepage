@@ -130,6 +130,10 @@
   filter: brightness(0) invert(1);
 }
 
+.shortcut-context-icon-import {
+  transform: rotate(180deg);
+}
+
 .shortcut-context-action:hover,
 .shortcut-context-action:focus-visible {
   background: #303134;

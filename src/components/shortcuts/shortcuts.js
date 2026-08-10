@@ -8,6 +8,9 @@
   const shortcutHeight = 80;
   const shortcutRowGap = 20;
   const dragMovementThreshold = 6;
+  const shortcutExportFormat = 'browser-homepage.shortcuts';
+  const shortcutExportVersion = 1;
+  const maximumShortcutImportFileSize = 5 * 1024 * 1024;
 
   function main() {
     const shortcutElements = resolveShortcutElements();
@@ -75,13 +78,23 @@
     const addShortcut = () => {
       openShortcutAddDialog(shortcutElements, shortcutInteractionState);
     };
+    const importShortcuts = () => {
+      shortcutElements.importShortcutsInput.click();
+    };
+    const exportShortcuts = () => {
+      exportShortcutCollection(shortcuts);
+    };
     const contextMenuOptions = {
       grid: shortcutElements.grid,
       contextMenu: shortcutElements.contextMenu,
       addButton: shortcutElements.addShortcutButton,
+      importButton: shortcutElements.importShortcutsButton,
+      exportButton: shortcutElements.exportShortcutsButton,
       editButton: shortcutElements.editShortcutButton,
       removeButton: shortcutElements.removeShortcutButton,
       onAdd: addShortcut,
+      onImport: importShortcuts,
+      onExport: exportShortcuts,
       onEdit: editShortcut,
       onRemove: removeActiveShortcut,
     };
@@ -93,6 +106,9 @@
     const grid = document.getElementById('shortcut-grid');
     const contextMenu = document.getElementById('shortcut-context-menu');
     const addShortcutButton = document.getElementById('add-shortcut');
+    const importShortcutsButton = document.getElementById('import-shortcuts');
+    const exportShortcutsButton = document.getElementById('export-shortcuts');
+    const importShortcutsInput = document.getElementById('import-shortcuts-file');
     const editShortcutButton = document.getElementById('edit-shortcut');
     const removeShortcutButton = document.getElementById('remove-shortcut');
     const dialog = document.getElementById('shortcut-dialog');
@@ -114,6 +130,9 @@
       grid,
       contextMenu,
       addShortcutButton,
+      importShortcutsButton,
+      exportShortcutsButton,
+      importShortcutsInput,
       editShortcutButton,
       removeShortcutButton,
       dialog,
@@ -141,6 +160,9 @@
       shortcutElements.grid &&
       shortcutElements.contextMenu &&
       shortcutElements.addShortcutButton &&
+      shortcutElements.importShortcutsButton &&
+      shortcutElements.exportShortcutsButton &&
+      shortcutElements.importShortcutsInput &&
       shortcutElements.editShortcutButton &&
       shortcutElements.removeShortcutButton &&
       shortcutElements.dialog &&
@@ -173,6 +195,7 @@
     registerDialogCloseInteractions(shortcutElements);
     registerShortcutDragInteractions(shortcutElements, shortcuts, shortcutInteractionState);
     registerContextMenuApiInteraction(shortcutElements, shortcuts, shortcutInteractionState);
+    registerShortcutImportInteraction(shortcutElements, shortcuts);
     registerFieldErrorClearingInteractions(shortcutElements, shortcutInteractionState);
     registerIconPreviewInteractions(shortcutElements, shortcutInteractionState);
     registerFormSubmissionInteraction(shortcutElements, shortcuts, shortcutInteractionState);
@@ -929,6 +952,372 @@
     }
 
     shortcutElements.grid.focus();
+  }
+
+  function registerShortcutImportInteraction(shortcutElements, shortcuts) {
+    const importSelectedShortcutFile = async () => {
+      await importShortcutsFromSelectedFile(shortcutElements, shortcuts);
+    };
+
+    shortcutElements.importShortcutsInput.addEventListener('change', importSelectedShortcutFile);
+  }
+
+  function exportShortcutCollection(shortcuts) {
+    try {
+      const exportedShortcuts = createExportedShortcutCopies(shortcuts);
+      const shortcutExportDocument = {
+        format: shortcutExportFormat,
+        version: shortcutExportVersion,
+        shortcuts: exportedShortcuts,
+      };
+      const serializedShortcutExport = JSON.stringify(shortcutExportDocument, null, 2);
+      const shortcutExportFileName = createShortcutExportFileName();
+
+      downloadShortcutExport(serializedShortcutExport, shortcutExportFileName);
+    } catch {
+      window.alert('The shortcuts could not be exported. Try again.');
+    }
+  }
+
+  function createExportedShortcutCopies(shortcuts) {
+    const exportedShortcuts = [];
+
+    for (const shortcut of shortcuts) {
+      const exportedShortcut = createStoredShortcut(
+        shortcut.name,
+        shortcut.url,
+        shortcut.iconDataUrl,
+        shortcut.iconSource,
+        shortcut.position
+      );
+      exportedShortcuts.push(exportedShortcut);
+    }
+
+    return exportedShortcuts;
+  }
+
+  function createShortcutExportFileName() {
+    const currentDateTime = new Date();
+    const currentIsoDateTime = currentDateTime.toISOString();
+    const currentIsoDate = currentIsoDateTime.slice(0, 10);
+    const shortcutExportFileName = `browser-homepage-shortcuts-${currentIsoDate}.json`;
+    return shortcutExportFileName;
+  }
+
+  function downloadShortcutExport(serializedShortcutExport, shortcutExportFileName) {
+    const shortcutExportBlobParts = [serializedShortcutExport];
+    const shortcutExportBlobOptions = { type: 'application/json' };
+    const shortcutExportBlob = new Blob(shortcutExportBlobParts, shortcutExportBlobOptions);
+    const shortcutExportObjectUrl = window.URL.createObjectURL(shortcutExportBlob);
+    const shortcutExportLink = document.createElement('a');
+    const revokeShortcutExportObjectUrl = () => {
+      window.URL.revokeObjectURL(shortcutExportObjectUrl);
+    };
+
+    shortcutExportLink.href = shortcutExportObjectUrl;
+    shortcutExportLink.download = shortcutExportFileName;
+    shortcutExportLink.hidden = true;
+    document.body.append(shortcutExportLink);
+
+    try {
+      shortcutExportLink.click();
+    } finally {
+      shortcutExportLink.remove();
+      window.setTimeout(revokeShortcutExportObjectUrl, 0);
+    }
+  }
+
+  async function importShortcutsFromSelectedFile(shortcutElements, shortcuts) {
+    const selectedShortcutImportFiles = shortcutElements.importShortcutsInput.files;
+    const selectedShortcutImportFile = selectedShortcutImportFiles?.[0];
+
+    if (!selectedShortcutImportFile) {
+      return;
+    }
+
+    const shortcutImportFileReadResult = await readShortcutImportFile(selectedShortcutImportFile);
+    shortcutElements.importShortcutsInput.value = '';
+
+    if (shortcutImportFileReadResult.errorMessage) {
+      window.alert(shortcutImportFileReadResult.errorMessage);
+      return;
+    }
+
+    const shortcutImportResult = parseShortcutImport(shortcutImportFileReadResult.serializedImport);
+
+    if (shortcutImportResult.errorMessage) {
+      window.alert(shortcutImportResult.errorMessage);
+      return;
+    }
+
+    const importedShortcuts = shortcutImportResult.shortcuts;
+    const shortcutImportConfirmationMessage = createShortcutImportConfirmationMessage(shortcuts, importedShortcuts);
+    const shortcutImportConfirmed = window.confirm(shortcutImportConfirmationMessage);
+
+    if (!shortcutImportConfirmed) {
+      return;
+    }
+
+    const importedShortcutsSaved = saveShortcuts(importedShortcuts);
+
+    if (!importedShortcutsSaved) {
+      window.alert(
+        'The shortcuts could not be imported because they could not be saved. Your current shortcuts are unchanged.'
+      );
+      return;
+    }
+
+    replaceShortcutCollection(shortcuts, importedShortcuts);
+    replaceRenderedShortcutCollection(shortcutElements.grid, shortcuts);
+    shortcutElements.grid.focus();
+  }
+
+  async function readShortcutImportFile(selectedShortcutImportFile) {
+    const importFileIsTooLarge = selectedShortcutImportFile.size > maximumShortcutImportFileSize;
+
+    if (importFileIsTooLarge) {
+      const maximumImportFileSizeInMebibytes = maximumShortcutImportFileSize / (1024 * 1024);
+      const fileSizeErrorMessage = `Choose a JSON file no larger than ${maximumImportFileSizeInMebibytes} MiB.`;
+      const oversizedFileResult = createShortcutImportFileReadResult(null, fileSizeErrorMessage);
+      return oversizedFileResult;
+    }
+
+    try {
+      const serializedImport = await selectedShortcutImportFile.text();
+      const successfulFileReadResult = createShortcutImportFileReadResult(serializedImport, null);
+      return successfulFileReadResult;
+    } catch {
+      const fileReadErrorMessage = 'The selected file could not be read. Try again.';
+      const failedFileReadResult = createShortcutImportFileReadResult(null, fileReadErrorMessage);
+      return failedFileReadResult;
+    }
+  }
+
+  function createShortcutImportFileReadResult(serializedImport, errorMessage) {
+    const shortcutImportFileReadResult = { serializedImport, errorMessage };
+    return shortcutImportFileReadResult;
+  }
+
+  function parseShortcutImport(serializedImport) {
+    let shortcutImportDocument;
+
+    try {
+      shortcutImportDocument = JSON.parse(serializedImport);
+    } catch {
+      const invalidJsonResult = createShortcutImportResult(null, 'The selected file does not contain valid JSON.');
+      return invalidJsonResult;
+    }
+
+    const shortcutImportResult = validateShortcutImportDocument(shortcutImportDocument);
+    return shortcutImportResult;
+  }
+
+  function validateShortcutImportDocument(shortcutImportDocument) {
+    const importDocumentIsObject =
+      typeof shortcutImportDocument === 'object' &&
+      shortcutImportDocument !== null &&
+      !Array.isArray(shortcutImportDocument);
+
+    if (!importDocumentIsObject) {
+      const invalidDocumentResult = createShortcutImportResult(null, 'The selected file is not a shortcut export.');
+      return invalidDocumentResult;
+    }
+
+    const supportedDocumentProperties = ['format', 'version', 'shortcuts'];
+    const hasOnlySupportedDocumentProperties = hasOnlySupportedProperties(
+      shortcutImportDocument,
+      supportedDocumentProperties
+    );
+
+    if (!hasOnlySupportedDocumentProperties) {
+      const unsupportedPropertiesResult = createShortcutImportResult(
+        null,
+        'The selected file contains unsupported shortcut export properties.'
+      );
+      return unsupportedPropertiesResult;
+    }
+
+    const hasSupportedFormat = shortcutImportDocument.format === shortcutExportFormat;
+
+    if (!hasSupportedFormat) {
+      const unsupportedFormatResult = createShortcutImportResult(
+        null,
+        'The selected file uses an unsupported shortcut format.'
+      );
+      return unsupportedFormatResult;
+    }
+
+    const hasSupportedVersion = shortcutImportDocument.version === shortcutExportVersion;
+
+    if (!hasSupportedVersion) {
+      const unsupportedVersionResult = createShortcutImportResult(
+        null,
+        'The selected file uses an unsupported shortcut version.'
+      );
+      return unsupportedVersionResult;
+    }
+
+    const importedShortcutRecords = shortcutImportDocument.shortcuts;
+    const hasShortcutArray = Array.isArray(importedShortcutRecords);
+
+    if (!hasShortcutArray) {
+      const missingShortcutsResult = createShortcutImportResult(
+        null,
+        'The selected file does not contain a shortcut list.'
+      );
+      return missingShortcutsResult;
+    }
+
+    const importedShortcuts = [];
+    const occupiedPositions = new Set();
+
+    for (let shortcutIndex = 0; shortcutIndex < importedShortcutRecords.length; shortcutIndex += 1) {
+      const importedShortcutRecord = importedShortcutRecords[shortcutIndex];
+      const importedShortcutResult = validateImportedShortcut(importedShortcutRecord, shortcutIndex, occupiedPositions);
+
+      if (importedShortcutResult.errorMessage) {
+        const invalidShortcutResult = createShortcutImportResult(null, importedShortcutResult.errorMessage);
+        return invalidShortcutResult;
+      }
+
+      const importedShortcut = importedShortcutResult.shortcut;
+      occupiedPositions.add(importedShortcut.position);
+      importedShortcuts.push(importedShortcut);
+    }
+
+    const validImportResult = createShortcutImportResult(importedShortcuts, null);
+    return validImportResult;
+  }
+
+  function validateImportedShortcut(importedShortcutRecord, shortcutIndex, occupiedPositions) {
+    const shortcutNumber = shortcutIndex + 1;
+    const recordIsObject =
+      typeof importedShortcutRecord === 'object' &&
+      importedShortcutRecord !== null &&
+      !Array.isArray(importedShortcutRecord);
+
+    if (!recordIsObject) {
+      const invalidRecordMessage = `Shortcut ${shortcutNumber} is not a valid record.`;
+      const invalidRecordResult = createImportedShortcutResult(null, invalidRecordMessage);
+      return invalidRecordResult;
+    }
+
+    const supportedShortcutProperties = ['name', 'url', 'position', 'iconDataUrl', 'iconSource'];
+    const hasOnlySupportedShortcutProperties = hasOnlySupportedProperties(
+      importedShortcutRecord,
+      supportedShortcutProperties
+    );
+
+    if (!hasOnlySupportedShortcutProperties) {
+      const unsupportedShortcutPropertiesMessage = `Shortcut ${shortcutNumber} contains unsupported properties.`;
+      const unsupportedShortcutPropertiesResult = createImportedShortcutResult(
+        null,
+        unsupportedShortcutPropertiesMessage
+      );
+      return unsupportedShortcutPropertiesResult;
+    }
+
+    const storedName = importedShortcutRecord.name;
+    const hasStringName = typeof storedName === 'string';
+    const importedName = hasStringName ? storedName.trim() : '';
+
+    if (!importedName) {
+      const invalidNameMessage = `Shortcut ${shortcutNumber} does not have a valid name.`;
+      const invalidNameResult = createImportedShortcutResult(null, invalidNameMessage);
+      return invalidNameResult;
+    }
+
+    const storedUrl = importedShortcutRecord.url;
+    const hasStringUrl = typeof storedUrl === 'string';
+    const trimmedUrl = hasStringUrl ? storedUrl.trim() : '';
+    const importedUrl = hasStringUrl ? normalizeShortcutUrl(trimmedUrl) : null;
+
+    if (!importedUrl) {
+      const invalidUrlMessage = `Shortcut ${shortcutNumber} does not have a valid HTTP, HTTPS, or file URL.`;
+      const invalidUrlResult = createImportedShortcutResult(null, invalidUrlMessage);
+      return invalidUrlResult;
+    }
+
+    const importedPosition = importedShortcutRecord.position;
+    const hasValidPosition = Number.isSafeInteger(importedPosition) && importedPosition >= 0;
+    const hasDuplicatePosition = hasValidPosition && occupiedPositions.has(importedPosition);
+
+    if (!hasValidPosition || hasDuplicatePosition) {
+      const invalidPositionMessage = `Shortcut ${shortcutNumber} does not have a unique non-negative grid position.`;
+      const invalidPositionResult = createImportedShortcutResult(null, invalidPositionMessage);
+      return invalidPositionResult;
+    }
+
+    const importedIconDataUrl = importedShortcutRecord.iconDataUrl;
+    const importedIconSource = importedShortcutRecord.iconSource;
+    const hasImportedIcon = typeof importedIconDataUrl !== 'undefined';
+
+    if (!hasImportedIcon && typeof importedIconSource !== 'undefined') {
+      const orphanedIconSourceMessage = `Shortcut ${shortcutNumber} has an icon source without icon data.`;
+      const orphanedIconSourceResult = createImportedShortcutResult(null, orphanedIconSourceMessage);
+      return orphanedIconSourceResult;
+    }
+
+    if (hasImportedIcon) {
+      const validIconDataUrl = readValidCachedIconDataUrl(importedIconDataUrl);
+      const hasValidIconDataUrl = validIconDataUrl === importedIconDataUrl;
+      const hasValidIconSource = importedIconSource === apiIconSource || importedIconSource === uploadedIconSource;
+
+      if (!hasValidIconDataUrl || !hasValidIconSource) {
+        const invalidIconMessage = `Shortcut ${shortcutNumber} does not have valid embedded icon data.`;
+        const invalidIconResult = createImportedShortcutResult(null, invalidIconMessage);
+        return invalidIconResult;
+      }
+    }
+
+    const normalizedIconDataUrl = hasImportedIcon ? importedIconDataUrl : null;
+    const normalizedIconSource = hasImportedIcon ? importedIconSource : null;
+    const importedShortcut = createStoredShortcut(
+      importedName,
+      importedUrl,
+      normalizedIconDataUrl,
+      normalizedIconSource,
+      importedPosition
+    );
+    const validShortcutResult = createImportedShortcutResult(importedShortcut, null);
+    return validShortcutResult;
+  }
+
+  function createImportedShortcutResult(shortcut, errorMessage) {
+    const importedShortcutResult = { shortcut, errorMessage };
+    return importedShortcutResult;
+  }
+
+  function hasOnlySupportedProperties(value, supportedProperties) {
+    const supportedPropertySet = new Set(supportedProperties);
+    const valueProperties = Object.keys(value);
+    const hasOnlySupportedProperties = valueProperties.every(property => supportedPropertySet.has(property));
+    return hasOnlySupportedProperties;
+  }
+
+  function createShortcutImportResult(shortcuts, errorMessage) {
+    const shortcutImportResult = { shortcuts, errorMessage };
+    return shortcutImportResult;
+  }
+
+  function createShortcutImportConfirmationMessage(shortcuts, importedShortcuts) {
+    const currentShortcutCount = shortcuts.length;
+    const importedShortcutCount = importedShortcuts.length;
+    const shortcutImportConfirmationMessage = `Replace ${currentShortcutCount} current shortcuts with ${importedShortcutCount} imported shortcuts?`;
+    return shortcutImportConfirmationMessage;
+  }
+
+  function replaceShortcutCollection(shortcuts, importedShortcuts) {
+    shortcuts.length = 0;
+
+    for (const importedShortcut of importedShortcuts) {
+      shortcuts.push(importedShortcut);
+    }
+  }
+
+  function replaceRenderedShortcutCollection(grid, shortcuts) {
+    grid.replaceChildren();
+    renderStoredShortcuts(shortcuts, grid);
   }
 
   function loadShortcuts() {

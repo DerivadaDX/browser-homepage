@@ -1,9 +1,22 @@
-<nav id="shortcut-grid" class="home-grid" aria-label="Accesos directos" tabindex="-1"></nav>
+<nav id="shortcut-grid" class="home-grid" aria-label="Accesos directos" tabindex="0"></nav>
 
 <div id="shortcut-context-menu" class="shortcut-context-menu" role="menu" hidden>
   <button id="add-shortcut" class="shortcut-context-action" type="button" role="menuitem">
     <img class="shortcut-context-icon" src="./components/shortcuts/plus.svg" alt="" aria-hidden="true" />
     <span>Add</span>
+  </button>
+  <button id="import-shortcuts" class="shortcut-context-action" type="button" role="menuitem">
+    <img
+      class="shortcut-context-icon shortcut-context-icon-import"
+      src="./components/shortcuts/upload.svg"
+      alt=""
+      aria-hidden="true"
+    />
+    <span>Import</span>
+  </button>
+  <button id="export-shortcuts" class="shortcut-context-action" type="button" role="menuitem">
+    <img class="shortcut-context-icon" src="./components/shortcuts/upload.svg" alt="" aria-hidden="true" />
+    <span>Export</span>
   </button>
   <button id="edit-shortcut" class="shortcut-context-action" type="button" role="menuitem">
     <img class="shortcut-context-icon" src="./components/shortcuts/pencil.svg" alt="" aria-hidden="true" />
@@ -14,6 +27,8 @@
     <span>Remove</span>
   </button>
 </div>
+
+<input id="import-shortcuts-file" type="file" accept=".json,application/json" hidden />
 
 <dialog id="shortcut-dialog" class="form-dialog" aria-labelledby="shortcut-dialog-title">
   <div class="form-dialog-header">
