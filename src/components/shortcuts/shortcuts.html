@@ -1,0 +1,89 @@
+<nav id="shortcut-grid" class="home-grid" aria-label="Accesos directos">
+  <button id="add-shortcut-button" class="shortcut shortcut-add" type="button">
+    <span class="shortcut-icon">
+      <img class="shortcut-add-icon" src="./components/shortcuts/plus.svg" alt="" aria-hidden="true" />
+    </span>
+    <span class="shortcut-label">Add</span>
+  </button>
+</nav>
+
+<div id="shortcut-context-menu" class="shortcut-context-menu" role="menu" hidden>
+  <button id="edit-shortcut" class="shortcut-context-action" type="button" role="menuitem">
+    <img class="shortcut-context-icon" src="./components/shortcuts/pencil.svg" alt="" aria-hidden="true" />
+    <span>Edit</span>
+  </button>
+  <button id="remove-shortcut" class="shortcut-context-action" type="button" role="menuitem">
+    <img class="shortcut-context-icon" src="./components/shortcuts/trash-2.svg" alt="" aria-hidden="true" />
+    <span>Remove</span>
+  </button>
+</div>
+
+<dialog id="shortcut-dialog" class="form-dialog" aria-labelledby="shortcut-dialog-title">
+  <div class="form-dialog-header">
+    <h2 id="shortcut-dialog-title">New shortcut</h2>
+    <button id="close-shortcut-dialog" class="form-dialog-close" type="button" aria-label="Close">×</button>
+  </div>
+
+  <form id="shortcut-form" class="shortcut-form" novalidate>
+    <div class="shortcut-form-main">
+      <div class="shortcut-icon-picker-field">
+        <span id="shortcut-icon-label" class="visually-hidden">Custom icon (optional)</span>
+        <button
+          id="shortcut-icon-button"
+          class="shortcut-icon-button"
+          type="button"
+          aria-labelledby="shortcut-icon-label"
+          aria-describedby="shortcut-icon-help shortcut-icon-error"
+        >
+          <span
+            id="shortcut-icon-preview"
+            class="shortcut-icon shortcut-icon-preview shortcut-initial"
+            aria-hidden="true"
+          >
+            ?
+          </span>
+        </button>
+        <button
+          id="remove-shortcut-icon"
+          class="shortcut-icon-remove"
+          type="button"
+          aria-label="Remove custom icon"
+          hidden
+        >
+          ×
+        </button>
+        <input
+          id="shortcut-icon"
+          name="icon"
+          type="file"
+          accept=".png,.jpg,.jpeg,.webp,.gif,.ico,image/png,image/jpeg,image/webp,image/gif,image/x-icon,image/vnd.microsoft.icon"
+          hidden
+        />
+        <span id="shortcut-icon-help" class="visually-hidden"> Choose PNG, JPEG, WebP, GIF, or ICO up to 2 MiB. </span>
+      </div>
+
+      <div class="shortcut-form-fields">
+        <div class="form-field">
+          <label for="shortcut-name">Name</label>
+          <input id="shortcut-name" name="name" type="text" autocomplete="off" required />
+          <span id="shortcut-name-error" class="form-error" aria-live="polite"></span>
+        </div>
+
+        <div class="form-field">
+          <label for="shortcut-url">URL</label>
+          <input id="shortcut-url" name="url" type="url" inputmode="url" placeholder="https://example.com" required />
+          <span id="shortcut-url-error" class="form-error" aria-live="polite"></span>
+        </div>
+      </div>
+    </div>
+
+    <span id="shortcut-icon-error" class="form-error" aria-live="polite"></span>
+
+    <p id="shortcut-form-error" class="form-error form-status" role="alert"></p>
+
+    <div class="form-actions">
+      <button id="cancel-shortcut-dialog" class="button button-secondary" type="button">Cancel</button>
+      <button class="button button-primary" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>

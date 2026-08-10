@@ -1,0 +1,974 @@
+(() => {
+  'use strict';
+
+  const storageKey = 'browser-homepage.shortcuts';
+  const apiIconSource = 'api';
+  const uploadedIconSource = 'upload';
+
+  function main() {
+    const shortcutElements = resolveShortcutElements();
+    const hasRequiredElements = hasRequiredShortcutElements(shortcutElements);
+
+    if (!hasRequiredElements) {
+      return;
+    }
+
+    const shortcuts = loadShortcuts();
+    const shortcutInteractionState = createShortcutInteractionState();
+
+    renderStoredShortcuts(shortcuts, shortcutElements.addButton);
+    registerShortcutInteractions(shortcutElements, shortcuts, shortcutInteractionState);
+  }
+
+  function createShortcutInteractionState() {
+    const shortcutInteractionState = {
+      activeShortcutIndex: null,
+      contextMenuController: null,
+      dialogMode: 'add',
+      iconPreviewObjectUrl: null,
+      iconPreviewSource: 'initial',
+      shouldUseAutomaticIcon: false,
+    };
+    return shortcutInteractionState;
+  }
+
+  function setupShortcutContextMenuApi(shortcutElements, shortcuts, shortcutInteractionState) {
+    const applicationNamespace = window.browserHomepage;
+    const shortcutContextMenuApi = applicationNamespace?.shortcutContextMenu;
+    const setupShortcutContextMenu = shortcutContextMenuApi?.setupShortcutContextMenu;
+
+    if (!setupShortcutContextMenu) {
+      return null;
+    }
+
+    const editShortcut = shortcutIndex => {
+      const shouldHideContextMenu = openShortcutEditDialog(
+        shortcutElements,
+        shortcuts,
+        shortcutInteractionState,
+        shortcutIndex
+      );
+      return shouldHideContextMenu;
+    };
+    const removeActiveShortcut = shortcutIndex => {
+      const shouldHideContextMenu = removeShortcut(
+        shortcutElements,
+        shortcuts,
+        shortcutInteractionState,
+        shortcutIndex
+      );
+      return shouldHideContextMenu;
+    };
+    const contextMenuOptions = {
+      grid: shortcutElements.grid,
+      contextMenu: shortcutElements.contextMenu,
+      editButton: shortcutElements.editShortcutButton,
+      removeButton: shortcutElements.removeShortcutButton,
+      onEdit: editShortcut,
+      onRemove: removeActiveShortcut,
+    };
+    const contextMenuController = setupShortcutContextMenu(contextMenuOptions);
+    return contextMenuController;
+  }
+
+  function resolveShortcutElements() {
+    const grid = document.getElementById('shortcut-grid');
+    const addButton = document.getElementById('add-shortcut-button');
+    const contextMenu = document.getElementById('shortcut-context-menu');
+    const editShortcutButton = document.getElementById('edit-shortcut');
+    const removeShortcutButton = document.getElementById('remove-shortcut');
+    const dialog = document.getElementById('shortcut-dialog');
+    const dialogTitle = document.getElementById('shortcut-dialog-title');
+    const closeButton = document.getElementById('close-shortcut-dialog');
+    const cancelButton = document.getElementById('cancel-shortcut-dialog');
+    const form = document.getElementById('shortcut-form');
+    const nameInput = document.getElementById('shortcut-name');
+    const urlInput = document.getElementById('shortcut-url');
+    const iconButton = document.getElementById('shortcut-icon-button');
+    const iconRemoveButton = document.getElementById('remove-shortcut-icon');
+    const iconInput = document.getElementById('shortcut-icon');
+    const iconPreview = document.getElementById('shortcut-icon-preview');
+    const nameError = document.getElementById('shortcut-name-error');
+    const urlError = document.getElementById('shortcut-url-error');
+    const iconError = document.getElementById('shortcut-icon-error');
+    const formError = document.getElementById('shortcut-form-error');
+    const shortcutElements = {
+      grid,
+      addButton,
+      contextMenu,
+      editShortcutButton,
+      removeShortcutButton,
+      dialog,
+      dialogTitle,
+      closeButton,
+      cancelButton,
+      form,
+      nameInput,
+      urlInput,
+      iconButton,
+      iconRemoveButton,
+      iconInput,
+      iconPreview,
+      nameError,
+      urlError,
+      iconError,
+      formError,
+    };
+
+    return shortcutElements;
+  }
+
+  function hasRequiredShortcutElements(shortcutElements) {
+    const hasRequiredElements =
+      shortcutElements.grid &&
+      shortcutElements.addButton &&
+      shortcutElements.contextMenu &&
+      shortcutElements.editShortcutButton &&
+      shortcutElements.removeShortcutButton &&
+      shortcutElements.dialog &&
+      shortcutElements.dialogTitle &&
+      shortcutElements.closeButton &&
+      shortcutElements.cancelButton &&
+      shortcutElements.form &&
+      shortcutElements.nameInput &&
+      shortcutElements.urlInput &&
+      shortcutElements.iconButton &&
+      shortcutElements.iconRemoveButton &&
+      shortcutElements.iconInput &&
+      shortcutElements.iconPreview &&
+      shortcutElements.iconError &&
+      shortcutElements.formError;
+
+    return hasRequiredElements;
+  }
+
+  function renderStoredShortcuts(shortcuts, addButton) {
+    for (let shortcutIndex = 0; shortcutIndex < shortcuts.length; shortcutIndex += 1) {
+      const shortcut = shortcuts[shortcutIndex];
+      renderShortcut(shortcut, shortcutIndex, addButton);
+    }
+  }
+
+  function registerShortcutInteractions(shortcutElements, shortcuts, shortcutInteractionState) {
+    registerDialogOpenInteraction(shortcutElements, shortcutInteractionState);
+    registerDialogCloseInteractions(shortcutElements);
+    registerContextMenuApiInteraction(shortcutElements, shortcuts, shortcutInteractionState);
+    registerFieldErrorClearingInteractions(shortcutElements, shortcutInteractionState);
+    registerIconPreviewInteractions(shortcutElements, shortcutInteractionState);
+    registerFormSubmissionInteraction(shortcutElements, shortcuts, shortcutInteractionState);
+    registerDialogResetInteraction(shortcutElements, shortcutInteractionState);
+  }
+
+  function registerContextMenuApiInteraction(shortcutElements, shortcuts, shortcutInteractionState) {
+    const contextMenuController = setupShortcutContextMenuApi(shortcutElements, shortcuts, shortcutInteractionState);
+    shortcutInteractionState.contextMenuController = contextMenuController;
+  }
+
+  function openShortcutEditDialog(shortcutElements, shortcuts, shortcutInteractionState, shortcutIndex) {
+    const shortcut = shortcuts[shortcutIndex];
+
+    if (!shortcut) {
+      return true;
+    }
+
+    shortcutInteractionState.activeShortcutIndex = shortcutIndex;
+    shortcutInteractionState.dialogMode = 'edit';
+    shortcutElements.dialogTitle.textContent = 'Edit shortcut';
+    shortcutElements.nameInput.value = shortcut.name;
+    shortcutElements.urlInput.value = shortcut.url;
+
+    renderShortcutIconContent(shortcutElements.iconPreview, shortcut);
+    const iconPreviewSource = resolveStoredIconPreviewSource(shortcut);
+    shortcutInteractionState.iconPreviewSource = iconPreviewSource;
+    shortcutInteractionState.shouldUseAutomaticIcon = false;
+
+    synchronizeIconRemoveButton(shortcutElements, shortcutInteractionState);
+
+    clearShortcutFormErrors(shortcutElements);
+    shortcutElements.dialog.showModal();
+    shortcutElements.nameInput.focus();
+
+    return true;
+  }
+
+  function resolveStoredIconPreviewSource(shortcut) {
+    const hasUploadedIcon = shortcut.iconSource === uploadedIconSource && Boolean(shortcut.iconDataUrl);
+
+    if (hasUploadedIcon) {
+      return 'upload';
+    }
+
+    if (shortcut.iconDataUrl) {
+      return 'stored';
+    }
+
+    return 'initial';
+  }
+
+  function removeShortcut(shortcutElements, shortcuts, shortcutInteractionState, shortcutIndex) {
+    const shortcut = shortcuts[shortcutIndex];
+
+    if (!shortcut) {
+      return true;
+    }
+
+    const updatedShortcuts = [...shortcuts];
+    updatedShortcuts.splice(shortcutIndex, 1);
+
+    const shortcutsSaved = saveShortcuts(updatedShortcuts);
+
+    if (!shortcutsSaved) {
+      return false;
+    }
+
+    shortcuts.splice(shortcutIndex, 1);
+
+    removeRenderedShortcut(shortcutElements.grid, shortcutIndex);
+    synchronizeRenderedShortcutIndexes(shortcutElements.grid);
+
+    shortcutInteractionState.activeShortcutIndex = null;
+
+    restoreFocusAfterShortcutRemoval(shortcutElements, shortcutIndex);
+    return true;
+  }
+
+  function removeRenderedShortcut(grid, shortcutIndex) {
+    const shortcutSelector = `[data-shortcut-index="${shortcutIndex}"]`;
+    const shortcutElement = grid.querySelector(shortcutSelector);
+
+    shortcutElement?.remove();
+  }
+
+  function synchronizeRenderedShortcutIndexes(grid) {
+    const renderedShortcuts = grid.querySelectorAll('.shortcut:not(.shortcut-add)');
+
+    for (let shortcutIndex = 0; shortcutIndex < renderedShortcuts.length; shortcutIndex += 1) {
+      const renderedShortcut = renderedShortcuts[shortcutIndex];
+      renderedShortcut.dataset.shortcutIndex = shortcutIndex;
+    }
+  }
+
+  function restoreFocusAfterShortcutRemoval(shortcutElements, removedShortcutIndex) {
+    const nextShortcutSelector = `[data-shortcut-index="${removedShortcutIndex}"]`;
+    const nextShortcut = shortcutElements.grid.querySelector(nextShortcutSelector);
+    const previousShortcutIndex = removedShortcutIndex - 1;
+    const previousShortcutSelector = `[data-shortcut-index="${previousShortcutIndex}"]`;
+    const previousShortcut = shortcutElements.grid.querySelector(previousShortcutSelector);
+    const focusTarget = nextShortcut || previousShortcut || shortcutElements.addButton;
+
+    focusTarget.focus();
+  }
+
+  function registerDialogOpenInteraction(shortcutElements, shortcutInteractionState) {
+    const openDialog = () => {
+      shortcutInteractionState.activeShortcutIndex = null;
+      shortcutInteractionState.dialogMode = 'add';
+      shortcutElements.dialogTitle.textContent = 'New shortcut';
+
+      renderShortcutInitial(shortcutElements.iconPreview, shortcutElements.nameInput.value);
+      shortcutInteractionState.iconPreviewSource = 'initial';
+      shortcutInteractionState.shouldUseAutomaticIcon = false;
+
+      synchronizeIconRemoveButton(shortcutElements, shortcutInteractionState);
+
+      clearFormError(shortcutElements.formError);
+      shortcutElements.dialog.showModal();
+      shortcutElements.nameInput.focus();
+    };
+
+    shortcutElements.addButton.addEventListener('click', openDialog);
+  }
+
+  function registerDialogCloseInteractions(shortcutElements) {
+    const closeDialog = () => {
+      shortcutElements.dialog.close();
+    };
+
+    shortcutElements.closeButton.addEventListener('click', closeDialog);
+    shortcutElements.cancelButton.addEventListener('click', closeDialog);
+  }
+
+  function registerFieldErrorClearingInteractions(shortcutElements, shortcutInteractionState) {
+    const clearNameError = () => {
+      clearFieldError(shortcutElements.nameInput, shortcutElements.nameError);
+      updateInitialIconPreview(shortcutElements, shortcutInteractionState);
+    };
+    const clearUrlError = () => {
+      clearFieldError(shortcutElements.urlInput, shortcutElements.urlError);
+    };
+
+    shortcutElements.nameInput.addEventListener('input', clearNameError);
+    shortcutElements.urlInput.addEventListener('input', clearUrlError);
+  }
+
+  function registerIconPreviewInteractions(shortcutElements, shortcutInteractionState) {
+    const openIconFilePicker = () => {
+      shortcutElements.iconInput.click();
+    };
+    const previewSelectedIcon = () => {
+      clearIconError(shortcutElements.iconButton, shortcutElements.iconError);
+
+      const selectedFiles = shortcutElements.iconInput.files;
+      const selectedIconFile = selectedFiles?.[0];
+
+      if (!selectedIconFile) {
+        return;
+      }
+
+      releaseIconPreviewObjectUrl(shortcutInteractionState);
+
+      const iconPreviewObjectUrl = URL.createObjectURL(selectedIconFile);
+      shortcutInteractionState.iconPreviewObjectUrl = iconPreviewObjectUrl;
+      shortcutInteractionState.iconPreviewSource = 'upload';
+      shortcutInteractionState.shouldUseAutomaticIcon = false;
+
+      renderShortcutIconImage(shortcutElements.iconPreview, iconPreviewObjectUrl, shortcutElements.nameInput.value);
+      synchronizeIconRemoveButton(shortcutElements, shortcutInteractionState);
+    };
+    const removeCustomIcon = () => {
+      shortcutElements.iconInput.value = '';
+      releaseIconPreviewObjectUrl(shortcutInteractionState);
+
+      shortcutInteractionState.iconPreviewSource = 'initial';
+      shortcutInteractionState.shouldUseAutomaticIcon = true;
+
+      renderShortcutInitial(shortcutElements.iconPreview, shortcutElements.nameInput.value);
+      synchronizeIconRemoveButton(shortcutElements, shortcutInteractionState);
+      shortcutElements.iconButton.focus();
+    };
+
+    shortcutElements.iconButton.addEventListener('click', openIconFilePicker);
+    shortcutElements.iconRemoveButton.addEventListener('click', removeCustomIcon);
+    shortcutElements.iconInput.addEventListener('change', previewSelectedIcon);
+  }
+
+  function synchronizeIconRemoveButton(shortcutElements, shortcutInteractionState) {
+    const hasManualIconPreview = shortcutInteractionState.iconPreviewSource === 'upload';
+    shortcutElements.iconRemoveButton.hidden = !hasManualIconPreview;
+  }
+
+  function updateInitialIconPreview(shortcutElements, shortcutInteractionState) {
+    const hasInitialPreview = shortcutInteractionState.iconPreviewSource === 'initial';
+
+    if (!hasInitialPreview) {
+      return;
+    }
+
+    renderShortcutInitial(shortcutElements.iconPreview, shortcutElements.nameInput.value);
+  }
+
+  function registerFormSubmissionInteraction(shortcutElements, shortcuts, shortcutInteractionState) {
+    const submitShortcut = async event => {
+      await handleShortcutSubmission(event, shortcutElements, shortcuts, shortcutInteractionState);
+    };
+
+    shortcutElements.form.addEventListener('submit', submitShortcut);
+  }
+
+  async function handleShortcutSubmission(event, shortcutElements, shortcuts, shortcutInteractionState) {
+    event.preventDefault();
+
+    const shortcutFormValues = readShortcutFormValues(shortcutElements);
+
+    clearShortcutFormErrors(shortcutElements);
+    validateShortcutFormValues(shortcutElements, shortcutFormValues);
+
+    const hasValidShortcut = shortcutFormValues.name && shortcutFormValues.normalizedUrl;
+    if (!hasValidShortcut) {
+      focusFirstInvalidField(shortcutElements.form);
+      return;
+    }
+
+    const isEditingShortcut = shortcutInteractionState.dialogMode === 'edit';
+    const activeShortcutIndex = shortcutInteractionState.activeShortcutIndex;
+    const existingShortcut = isEditingShortcut ? shortcuts[activeShortcutIndex] : null;
+    const selectedIconFile = readSelectedIconFile(shortcutElements.iconInput);
+
+    setShortcutSubmissionPending(shortcutElements.form, true);
+
+    try {
+      const shortcutIconResult = await resolveShortcutIcon(
+        shortcutFormValues.normalizedUrl,
+        selectedIconFile,
+        existingShortcut,
+        shortcutInteractionState.shouldUseAutomaticIcon
+      );
+
+      if (shortcutIconResult.errorMessage) {
+        setIconError(shortcutElements.iconButton, shortcutElements.iconError, shortcutIconResult.errorMessage);
+        shortcutElements.iconButton.focus();
+        return;
+      }
+
+      const shortcut = createShortcut(
+        shortcutFormValues,
+        shortcutIconResult.iconDataUrl,
+        shortcutIconResult.iconSource
+      );
+
+      if (isEditingShortcut) {
+        updateShortcut(shortcutElements, shortcuts, activeShortcutIndex, shortcut);
+        return;
+      }
+
+      addShortcut(shortcutElements, shortcuts, shortcut);
+    } finally {
+      setShortcutSubmissionPending(shortcutElements.form, false);
+    }
+  }
+
+  function createShortcut(shortcutFormValues, iconDataUrl, iconSource) {
+    const shortcut = {
+      name: shortcutFormValues.name,
+      url: shortcutFormValues.normalizedUrl,
+    };
+
+    if (iconDataUrl) {
+      shortcut.iconDataUrl = iconDataUrl;
+      shortcut.iconSource = iconSource;
+    }
+
+    return shortcut;
+  }
+
+  function readSelectedIconFile(iconInput) {
+    const selectedFiles = iconInput.files;
+    const selectedIconFile = selectedFiles?.[0] || null;
+    return selectedIconFile;
+  }
+
+  async function resolveShortcutIcon(shortcutUrl, selectedIconFile, existingShortcut, shouldUseAutomaticIcon) {
+    if (selectedIconFile) {
+      const uploadedIconResult = await createUploadedShortcutIconDataUrl(selectedIconFile);
+      const shortcutIconResult = createShortcutIconResult(
+        uploadedIconResult.iconDataUrl,
+        uploadedIconResult.iconDataUrl ? uploadedIconSource : null,
+        uploadedIconResult.errorMessage
+      );
+      return shortcutIconResult;
+    }
+
+    if (shouldUseAutomaticIcon) {
+      const automaticIconResult = await fetchAutomaticShortcutIcon(shortcutUrl);
+      return automaticIconResult;
+    }
+
+    const hasUploadedIcon =
+      existingShortcut?.iconSource === uploadedIconSource && Boolean(existingShortcut.iconDataUrl);
+
+    if (hasUploadedIcon) {
+      const uploadedIconResult = createShortcutIconResult(existingShortcut.iconDataUrl, uploadedIconSource, null);
+      return uploadedIconResult;
+    }
+
+    const hasChangedShortcutUrl = existingShortcut?.url !== shortcutUrl;
+    const shouldFetchIcon = !existingShortcut || hasChangedShortcutUrl;
+
+    if (!shouldFetchIcon) {
+      const existingIconDataUrl = existingShortcut.iconDataUrl || null;
+      const existingIconSource = existingIconDataUrl ? existingShortcut.iconSource : null;
+      const existingIconResult = createShortcutIconResult(existingIconDataUrl, existingIconSource, null);
+      return existingIconResult;
+    }
+
+    const automaticIconResult = await fetchAutomaticShortcutIcon(shortcutUrl);
+    return automaticIconResult;
+  }
+
+  async function fetchAutomaticShortcutIcon(shortcutUrl) {
+    const fetchedIconDataUrl = await fetchShortcutIconDataUrl(shortcutUrl);
+    const fetchedIconSource = fetchedIconDataUrl ? apiIconSource : null;
+    const automaticIconResult = createShortcutIconResult(fetchedIconDataUrl, fetchedIconSource, null);
+    return automaticIconResult;
+  }
+
+  async function createUploadedShortcutIconDataUrl(selectedIconFile) {
+    const applicationNamespace = window.browserHomepage;
+    const shortcutIconCacheApi = applicationNamespace?.shortcutIconCache;
+    const createUploadedIconDataUrl = shortcutIconCacheApi?.createUploadedIconDataUrl;
+
+    if (!createUploadedIconDataUrl) {
+      const unavailableUploadResult = {
+        iconDataUrl: null,
+        errorMessage: 'The custom icon could not be processed. Try again.',
+      };
+      return unavailableUploadResult;
+    }
+
+    const uploadedIconResult = await createUploadedIconDataUrl(selectedIconFile);
+    return uploadedIconResult;
+  }
+
+  function createShortcutIconResult(iconDataUrl, iconSource, errorMessage) {
+    const shortcutIconResult = { iconDataUrl, iconSource, errorMessage };
+    return shortcutIconResult;
+  }
+
+  async function fetchShortcutIconDataUrl(shortcutUrl) {
+    const applicationNamespace = window.browserHomepage;
+    const shortcutIconCacheApi = applicationNamespace?.shortcutIconCache;
+    const fetchCachedIconDataUrl = shortcutIconCacheApi?.fetchCachedIconDataUrl;
+
+    if (!fetchCachedIconDataUrl) {
+      return null;
+    }
+
+    const iconDataUrl = await fetchCachedIconDataUrl(shortcutUrl);
+    return iconDataUrl;
+  }
+
+  function setShortcutSubmissionPending(form, isPending) {
+    const submitButton = form.querySelector('[type="submit"]');
+
+    if (submitButton) {
+      submitButton.disabled = isPending;
+    }
+  }
+
+  function addShortcut(shortcutElements, shortcuts, shortcut) {
+    const updatedShortcuts = [...shortcuts, shortcut];
+    const savedShortcut = saveShortcutsWithIconFallback(updatedShortcuts, shortcuts.length);
+
+    if (!savedShortcut) {
+      shortcutElements.formError.textContent = 'The shortcut could not be saved. Try again.';
+      return;
+    }
+
+    const shortcutIndex = shortcuts.length;
+    shortcuts.push(savedShortcut);
+    renderShortcut(savedShortcut, shortcutIndex, shortcutElements.addButton);
+    shortcutElements.dialog.close();
+  }
+
+  function updateShortcut(shortcutElements, shortcuts, shortcutIndex, shortcut) {
+    const updatedShortcuts = [...shortcuts];
+    updatedShortcuts[shortcutIndex] = shortcut;
+
+    const savedShortcut = saveShortcutsWithIconFallback(updatedShortcuts, shortcutIndex);
+
+    if (!savedShortcut) {
+      shortcutElements.formError.textContent = 'The shortcut could not be saved. Try again.';
+      return;
+    }
+
+    shortcuts[shortcutIndex] = savedShortcut;
+    updateRenderedShortcut(shortcutElements.grid, shortcutIndex, savedShortcut);
+    shortcutElements.dialog.close();
+  }
+
+  function updateRenderedShortcut(grid, shortcutIndex, shortcut) {
+    const shortcutSelector = `[data-shortcut-index="${shortcutIndex}"]`;
+    const shortcutElement = grid.querySelector(shortcutSelector);
+
+    if (!shortcutElement) {
+      return;
+    }
+
+    const icon = shortcutElement.querySelector('.shortcut-icon');
+    const label = shortcutElement.querySelector('.shortcut-label');
+
+    shortcutElement.href = shortcut.url;
+
+    if (icon) {
+      renderShortcutIconContent(icon, shortcut);
+    }
+
+    if (label) {
+      label.textContent = shortcut.name;
+    }
+  }
+
+  function readShortcutFormValues(shortcutElements) {
+    const rawName = shortcutElements.nameInput.value;
+    const name = rawName.trim();
+    const rawUrl = shortcutElements.urlInput.value;
+    const trimmedUrl = rawUrl.trim();
+    const normalizedUrl = normalizeShortcutUrl(trimmedUrl);
+    const shortcutFormValues = { name, normalizedUrl };
+    return shortcutFormValues;
+  }
+
+  function clearShortcutFormErrors(shortcutElements) {
+    clearFieldError(shortcutElements.nameInput, shortcutElements.nameError);
+    clearFieldError(shortcutElements.urlInput, shortcutElements.urlError);
+    clearIconError(shortcutElements.iconButton, shortcutElements.iconError);
+    clearFormError(shortcutElements.formError);
+  }
+
+  function validateShortcutFormValues(shortcutElements, shortcutFormValues) {
+    if (!shortcutFormValues.name) {
+      setFieldError(shortcutElements.nameInput, shortcutElements.nameError, 'Enter a name.');
+    }
+
+    if (!shortcutFormValues.normalizedUrl) {
+      setFieldError(shortcutElements.urlInput, shortcutElements.urlError, 'Enter a complete HTTP, HTTPS, or file URL.');
+    }
+  }
+
+  function focusFirstInvalidField(form) {
+    const invalidField = form.querySelector(':invalid');
+    invalidField?.focus();
+  }
+
+  function registerDialogResetInteraction(shortcutElements, shortcutInteractionState) {
+    const resetDialog = () => {
+      const closedDialogMode = shortcutInteractionState.dialogMode;
+      const closedShortcutIndex = shortcutInteractionState.activeShortcutIndex;
+
+      shortcutElements.form.reset();
+      releaseIconPreviewObjectUrl(shortcutInteractionState);
+      clearShortcutFormErrors(shortcutElements);
+      shortcutElements.dialogTitle.textContent = 'New shortcut';
+      shortcutInteractionState.activeShortcutIndex = null;
+      shortcutInteractionState.dialogMode = 'add';
+      shortcutInteractionState.iconPreviewSource = 'initial';
+      shortcutInteractionState.shouldUseAutomaticIcon = false;
+
+      renderShortcutInitial(shortcutElements.iconPreview, '');
+      synchronizeIconRemoveButton(shortcutElements, shortcutInteractionState);
+
+      restoreShortcutDialogFocus(shortcutElements, closedDialogMode, closedShortcutIndex);
+    };
+
+    shortcutElements.dialog.addEventListener('close', resetDialog);
+  }
+
+  function restoreShortcutDialogFocus(shortcutElements, closedDialogMode, closedShortcutIndex) {
+    const closedAfterEditing = closedDialogMode === 'edit';
+    const shortcutSelector = `[data-shortcut-index="${closedShortcutIndex}"]`;
+    const editedShortcut = closedAfterEditing ? shortcutElements.grid.querySelector(shortcutSelector) : null;
+
+    if (editedShortcut) {
+      editedShortcut.focus();
+      return;
+    }
+
+    shortcutElements.addButton.focus();
+  }
+
+  function loadShortcuts() {
+    try {
+      const serializedShortcuts = window.localStorage.getItem(storageKey);
+      const shortcutsJson = serializedShortcuts || '[]';
+      const storedShortcuts = JSON.parse(shortcutsJson);
+      const hasStoredShortcutsArray = Array.isArray(storedShortcuts);
+
+      if (!hasStoredShortcutsArray) {
+        return [];
+      }
+
+      const validShortcuts = storedShortcuts.reduce((shortcuts, storedShortcut) => {
+        const hasStringName = typeof storedShortcut?.name === 'string';
+        const storedName = hasStringName ? storedShortcut.name : '';
+        const name = storedName.trim();
+        const hasStringUrl = typeof storedShortcut?.url === 'string';
+        const storedUrl = hasStringUrl ? storedShortcut.url : '';
+        const trimmedUrl = storedUrl.trim();
+        const url = hasStringUrl ? normalizeShortcutUrl(trimmedUrl) : null;
+        const hasValidShortcut = name && url;
+
+        if (hasValidShortcut) {
+          const storedIconDataUrl = storedShortcut?.iconDataUrl;
+          const iconDataUrl = readValidCachedIconDataUrl(storedIconDataUrl);
+          const iconSource = readValidIconSource(storedShortcut?.iconSource, iconDataUrl);
+          const shortcut = createStoredShortcut(name, url, iconDataUrl, iconSource);
+          shortcuts.push(shortcut);
+        }
+
+        return shortcuts;
+      }, []);
+
+      return validShortcuts;
+    } catch {
+      return [];
+    }
+  }
+
+  function saveShortcuts(shortcuts) {
+    try {
+      const serializedShortcuts = JSON.stringify(shortcuts);
+      window.localStorage.setItem(storageKey, serializedShortcuts);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function saveShortcutsWithIconFallback(shortcuts, changedShortcutIndex) {
+    const shortcut = shortcuts[changedShortcutIndex];
+    const shortcutsSaved = saveShortcuts(shortcuts);
+
+    if (shortcutsSaved) {
+      return shortcut;
+    }
+
+    const hasUploadedIcon = shortcut?.iconSource === uploadedIconSource;
+
+    if (!shortcut?.iconDataUrl || hasUploadedIcon) {
+      return null;
+    }
+
+    const fallbackShortcut = createStoredShortcut(shortcut.name, shortcut.url, null, null);
+    const fallbackShortcuts = [...shortcuts];
+    fallbackShortcuts[changedShortcutIndex] = fallbackShortcut;
+    const fallbackShortcutsSaved = saveShortcuts(fallbackShortcuts);
+    const savedShortcut = fallbackShortcutsSaved ? fallbackShortcut : null;
+    return savedShortcut;
+  }
+
+  function createStoredShortcut(name, url, iconDataUrl, iconSource) {
+    const shortcut = { name, url };
+
+    if (iconDataUrl) {
+      shortcut.iconDataUrl = iconDataUrl;
+      shortcut.iconSource = iconSource;
+    }
+
+    return shortcut;
+  }
+
+  function readValidIconSource(value, iconDataUrl) {
+    if (!iconDataUrl) {
+      return null;
+    }
+
+    const hasUploadedIconSource = value === uploadedIconSource;
+    const iconSource = hasUploadedIconSource ? uploadedIconSource : apiIconSource;
+    return iconSource;
+  }
+
+  function readValidCachedIconDataUrl(value) {
+    const applicationNamespace = window.browserHomepage;
+    const shortcutIconCacheApi = applicationNamespace?.shortcutIconCache;
+    const isValidCachedIconDataUrl = shortcutIconCacheApi?.isValidCachedIconDataUrl;
+    const hasValidIconDataUrl = isValidCachedIconDataUrl ? isValidCachedIconDataUrl(value) : false;
+    const iconDataUrl = hasValidIconDataUrl ? value : null;
+    return iconDataUrl;
+  }
+
+  function renderShortcut(shortcut, shortcutIndex, addButton) {
+    const item = document.createElement('a');
+    item.className = 'shortcut';
+    item.href = shortcut.url;
+    item.dataset.shortcutIndex = shortcutIndex;
+
+    const icon = document.createElement('span');
+    icon.className = 'shortcut-icon';
+    icon.setAttribute('aria-hidden', 'true');
+
+    renderShortcutIconContent(icon, shortcut);
+
+    const label = document.createElement('span');
+    label.className = 'shortcut-label';
+    label.textContent = shortcut.name;
+
+    item.append(icon, label);
+    addButton.before(item);
+  }
+
+  function renderShortcutIconContent(icon, shortcut) {
+    icon.replaceChildren();
+    icon.classList.remove('shortcut-initial');
+
+    if (!shortcut.iconDataUrl) {
+      renderShortcutInitial(icon, shortcut.name);
+      return;
+    }
+
+    renderShortcutIconImage(icon, shortcut.iconDataUrl, shortcut.name);
+  }
+
+  function renderShortcutIconImage(icon, iconSource, shortcutName) {
+    const iconImage = document.createElement('img');
+    const renderInitialFallback = () => {
+      renderShortcutInitial(icon, shortcutName);
+    };
+
+    icon.replaceChildren();
+    icon.classList.remove('shortcut-initial');
+    iconImage.src = iconSource;
+    iconImage.alt = '';
+    iconImage.addEventListener('error', renderInitialFallback, { once: true });
+    icon.append(iconImage);
+  }
+
+  function renderShortcutInitial(icon, shortcutName) {
+    const shortcutInitial = getShortcutInitial(shortcutName);
+    const shortcutInitialText = document.createTextNode(shortcutInitial);
+
+    icon.replaceChildren();
+    icon.classList.add('shortcut-initial');
+    icon.append(shortcutInitialText);
+
+    renderShortcutUploadOverlay(icon);
+  }
+
+  function renderShortcutUploadOverlay(icon) {
+    const isIconPreview = icon.id === 'shortcut-icon-preview';
+
+    if (!isIconPreview) {
+      return;
+    }
+
+    const uploadOverlay = document.createElement('span');
+    uploadOverlay.className = 'shortcut-upload-overlay';
+
+    const uploadIcon = document.createElement('img');
+    uploadIcon.className = 'shortcut-upload-icon';
+    uploadIcon.src = './components/shortcuts/upload.svg';
+    uploadIcon.alt = '';
+
+    uploadOverlay.append(uploadIcon);
+    icon.append(uploadOverlay);
+  }
+
+  function getShortcutInitial(shortcutName) {
+    const nameCharacters = Array.from(shortcutName);
+    const firstCharacter = nameCharacters[0] || '?';
+    const shortcutInitial = firstCharacter.toUpperCase();
+    return shortcutInitial;
+  }
+
+  function releaseIconPreviewObjectUrl(shortcutInteractionState) {
+    const iconPreviewObjectUrl = shortcutInteractionState.iconPreviewObjectUrl;
+
+    if (!iconPreviewObjectUrl) {
+      return;
+    }
+
+    URL.revokeObjectURL(iconPreviewObjectUrl);
+    shortcutInteractionState.iconPreviewObjectUrl = null;
+  }
+
+  function validateUrl(value) {
+    try {
+      const url = new URL(value);
+      const isHttpUrl = url.protocol === 'http:';
+      const isHttpsUrl = url.protocol === 'https:';
+      const isFileUrl = url.protocol === 'file:';
+      const isSupportedUrl = isHttpUrl || isHttpsUrl || isFileUrl;
+      const validatedUrl = isSupportedUrl ? url.href : null;
+      return validatedUrl;
+    } catch {
+      return null;
+    }
+  }
+
+  function normalizeShortcutUrl(value) {
+    const validatedUrl = validateUrl(value);
+
+    if (validatedUrl) {
+      return validatedUrl;
+    }
+
+    const convertedFileUrl = convertAbsolutePathToFileUrl(value);
+    const normalizedFileUrl = convertedFileUrl ? validateUrl(convertedFileUrl) : null;
+    return normalizedFileUrl;
+  }
+
+  function convertAbsolutePathToFileUrl(value) {
+    const isWindowsUncPath = value.startsWith('\\\\');
+    const windowsDrivePathPattern = /^[A-Za-z]:[\\/]/;
+    const isWindowsDrivePath = windowsDrivePathPattern.test(value);
+    const isLinuxAbsolutePath = value.startsWith('/');
+
+    if (isWindowsUncPath) {
+      const windowsUncFileUrl = convertWindowsUncPathToFileUrl(value);
+      return windowsUncFileUrl;
+    }
+
+    if (isWindowsDrivePath) {
+      const windowsDriveFileUrl = convertWindowsDrivePathToFileUrl(value);
+      return windowsDriveFileUrl;
+    }
+
+    if (isLinuxAbsolutePath) {
+      const linuxFileUrl = convertLinuxPathToFileUrl(value);
+      return linuxFileUrl;
+    }
+
+    return null;
+  }
+
+  function convertWindowsUncPathToFileUrl(value) {
+    const pathWithoutUncPrefix = value.slice(2);
+    const normalizedUncPath = pathWithoutUncPrefix.replaceAll('\\', '/');
+    const firstPathSeparatorIndex = normalizedUncPath.indexOf('/');
+    const hasServerAndShare = firstPathSeparatorIndex > 0;
+
+    if (!hasServerAndShare) {
+      return null;
+    }
+
+    const serverName = normalizedUncPath.slice(0, firstPathSeparatorIndex);
+    const uncSharePath = normalizedUncPath.slice(firstPathSeparatorIndex + 1);
+
+    if (!uncSharePath) {
+      return null;
+    }
+
+    const encodedServerName = encodeURIComponent(serverName);
+    const encodedUncSharePath = encodeFilePath(uncSharePath);
+    const windowsUncFileUrl = `file://${encodedServerName}/${encodedUncSharePath}`;
+    return windowsUncFileUrl;
+  }
+
+  function convertWindowsDrivePathToFileUrl(value) {
+    const normalizedWindowsPath = value.replaceAll('\\', '/');
+    const drivePrefix = normalizedWindowsPath.slice(0, 2);
+    const pathAfterDrivePrefix = normalizedWindowsPath.slice(2);
+    const encodedWindowsPath = encodeFilePath(pathAfterDrivePrefix);
+    const windowsDriveFileUrl = `file:///${drivePrefix}${encodedWindowsPath}`;
+    return windowsDriveFileUrl;
+  }
+
+  function convertLinuxPathToFileUrl(value) {
+    const encodedLinuxPath = encodeFilePath(value);
+    const linuxFileUrl = `file://${encodedLinuxPath}`;
+    return linuxFileUrl;
+  }
+
+  function encodeFilePath(value) {
+    const pathSegments = value.split('/');
+    const encodedPathSegments = pathSegments.map(pathSegment => {
+      const encodedPathSegment = encodeURIComponent(pathSegment);
+      return encodedPathSegment;
+    });
+    const encodedFilePath = encodedPathSegments.join('/');
+    return encodedFilePath;
+  }
+
+  function setFieldError(input, errorNode, message) {
+    input.setCustomValidity(message);
+    input.setAttribute('aria-invalid', 'true');
+
+    if (errorNode) {
+      errorNode.textContent = message;
+    }
+  }
+
+  function clearFieldError(input, errorNode) {
+    input.setCustomValidity('');
+    input.removeAttribute('aria-invalid');
+
+    if (errorNode) {
+      errorNode.textContent = '';
+    }
+  }
+
+  function setIconError(iconButton, errorNode, message) {
+    iconButton.setAttribute('aria-invalid', 'true');
+    errorNode.textContent = message;
+  }
+
+  function clearIconError(iconButton, errorNode) {
+    iconButton.removeAttribute('aria-invalid');
+    errorNode.textContent = '';
+  }
+
+  function clearFormError(errorNode) {
+    errorNode.textContent = '';
+  }
+
+  window.addEventListener('DOMContentLoaded', main);
+})();

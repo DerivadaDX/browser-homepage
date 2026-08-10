@@ -1,0 +1,392 @@
+.home-grid {
+  --shortcut-width: 72px;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--shortcut-width));
+  gap: 20px 0;
+}
+
+.shortcut {
+  display: flex;
+  width: var(--shortcut-width);
+  padding: 0;
+  border: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+
+.shortcut-add {
+  cursor: pointer;
+}
+
+.shortcut-icon {
+  display: grid;
+  width: 56px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 18px;
+  background: #202124;
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.shortcut-icon img {
+  width: 32px;
+  height: 32px;
+}
+
+.shortcut-icon img.shortcut-add-icon {
+  display: block;
+  width: 32px;
+  height: 32px;
+  filter: brightness(0) invert(1);
+}
+
+.shortcut-initial {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.shortcut-label {
+  width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shortcut:hover .shortcut-icon {
+  background: #303134;
+  transform: translateY(-2px);
+}
+
+.shortcut:focus-visible {
+  outline: 2px solid #8ab4f8;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.shortcut:focus-visible .shortcut-icon {
+  background: #303134;
+  transform: translateY(-2px);
+}
+
+.shortcut-context-menu {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  min-width: 128px;
+  padding: 6px;
+  border: 1px solid #3c4043;
+  flex-direction: column;
+  border-radius: 10px;
+  background: #202124;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+.shortcut-context-menu[hidden] {
+  display: none;
+}
+
+.shortcut-context-action {
+  display: flex;
+  padding: 8px 10px;
+  border: 0;
+  align-items: center;
+  gap: 12px;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.shortcut-context-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  filter: brightness(0) invert(1);
+}
+
+.shortcut-context-action:hover,
+.shortcut-context-action:focus-visible {
+  background: #303134;
+  outline: none;
+}
+
+.form-dialog {
+  width: min(420px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid #3c4043;
+  border-radius: 18px;
+  background: #202124;
+  color: inherit;
+}
+
+.form-dialog::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+
+.form-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.form-dialog-header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.form-dialog-close {
+  display: grid;
+  width: 36px;
+  padding: 0;
+  border: 0;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: transparent;
+  color: #d8dbe0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 24px;
+}
+
+.form-dialog-close:hover,
+.form-dialog-close:focus-visible {
+  background: #303134;
+}
+
+.shortcut-form,
+.form-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.shortcut-form {
+  gap: 14px;
+}
+
+.shortcut-form-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.shortcut-form-fields {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-field {
+  gap: 6px;
+}
+
+.form-field label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.form-field input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #5f6368;
+  border-radius: 8px;
+  outline: none;
+  background: #171717;
+  color: inherit;
+  font: inherit;
+}
+
+.form-field input:focus {
+  border-color: #8ab4f8;
+  box-shadow: 0 0 0 1px #8ab4f8;
+}
+
+.shortcut-icon-picker-field {
+  position: relative;
+  flex: none;
+}
+
+.shortcut-icon-button {
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.shortcut-icon-button .shortcut-icon-preview {
+  position: relative;
+  width: 96px;
+  border: 1px solid #5f6368;
+  border-radius: 28px;
+  font-size: 40px;
+}
+
+.shortcut-icon-button .shortcut-icon-preview > img:not(.shortcut-upload-icon) {
+  width: 64px;
+  height: 64px;
+}
+
+.shortcut-upload-overlay {
+  position: absolute;
+  display: grid;
+  border-radius: inherit;
+  background: rgb(0 0 0 / 45%);
+  inset: 0;
+  opacity: 0;
+  place-items: center;
+  transition: opacity 160ms ease;
+}
+
+.shortcut-icon-button:hover .shortcut-upload-overlay,
+.shortcut-icon-button:focus-visible .shortcut-upload-overlay {
+  opacity: 1;
+}
+
+.shortcut-icon-button .shortcut-upload-icon {
+  width: 28px;
+  height: 28px;
+  filter: brightness(0) invert(1);
+}
+
+.shortcut-icon-button:hover .shortcut-icon {
+  background: #303134;
+}
+
+.shortcut-icon-button:focus-visible {
+  outline: 2px solid #8ab4f8;
+  outline-offset: 3px;
+}
+
+.shortcut-icon-button[aria-invalid='true'] {
+  outline: 2px solid #f28b82;
+  outline-offset: 3px;
+}
+
+.shortcut-icon-remove {
+  position: absolute;
+  display: grid;
+  width: 28px;
+  padding: 0;
+  border: 1px solid #5f6368;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: #202124;
+  color: #f1f3f4;
+  cursor: pointer;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  right: -8px;
+  top: -8px;
+}
+
+.shortcut-icon-remove[hidden] {
+  display: none;
+}
+
+.shortcut-icon-remove:hover,
+.shortcut-icon-remove:focus-visible {
+  border-color: #8ab4f8;
+  background: #303134;
+  outline: none;
+}
+
+@media (max-width: 560px) {
+  .shortcut-form-main {
+    gap: 12px;
+  }
+
+  .shortcut-icon-button .shortcut-icon-preview {
+    width: 72px;
+    border-radius: 22px;
+    font-size: 32px;
+  }
+
+  .shortcut-icon-button .shortcut-icon-preview > img:not(.shortcut-upload-icon) {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+.form-field input[aria-invalid='true'] {
+  border-color: #f28b82;
+}
+
+.form-error {
+  display: none;
+  color: #f28b82;
+  font-size: 12px;
+}
+
+.form-error:not(:empty) {
+  display: block;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.form-status {
+  margin: 0;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.button {
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.button-secondary {
+  border-color: #5f6368;
+  background: transparent;
+  color: inherit;
+}
+
+.button-primary {
+  background: #8ab4f8;
+  color: #101010;
+}
+
+.button:hover,
+.button:focus-visible {
+  filter: brightness(1.1);
+}

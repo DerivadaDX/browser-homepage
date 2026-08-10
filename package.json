@@ -4,6 +4,7 @@
   "description": "Homepage para browser con accesos directos.",
   "type": "commonjs",
   "scripts": {
+    "build": "node ./tools/build.js",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{js,css,html,json,md}\"",
     "release": "bash ./tools/release.sh",
