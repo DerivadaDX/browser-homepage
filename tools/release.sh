@@ -9,6 +9,7 @@ main() {
   validate_current_branch
   validate_clean_worktree
   validate_github_cli
+  validate_zip_cli
   fetch_remote_tags
   validate_head_is_untagged
   validate_commits_since_latest_tag
@@ -19,11 +20,15 @@ main() {
   release_version="$(load_release_version)"
   release_tag="$(build_release_tag "$release_version")"
   release_notes_file="$(create_release_notes_file)"
-  trap 'remove_release_notes_file "$release_notes_file"' EXIT
+  release_artifact_directory="$(create_release_artifact_directory)"
+  release_artifact_path="$(build_release_artifact_path "$release_artifact_directory" "$release_version")"
+  build_output_directory="$(resolve_build_output_directory "$repository_directory")"
+  trap 'remove_temporary_release_files "$release_notes_file" "$release_artifact_directory"' EXIT
 
   extract_release_notes "$release_version" "$release_notes_file"
   validate_release_tag_is_available "$release_tag"
-  publish_release "$release_tag" "$release_notes_file"
+  build_release_artifact "$build_output_directory" "$release_artifact_path"
+  publish_release "$release_tag" "$release_notes_file" "$release_artifact_path"
   report_published_release "$release_tag"
 }
 
@@ -72,6 +77,12 @@ validate_github_cli() {
 
   if ! gh auth status >/dev/null 2>&1; then
     fail "GitHub CLI (gh) no está autenticado"
+  fi
+}
+
+validate_zip_cli() {
+  if ! command -v zip >/dev/null 2>&1; then
+    fail "El comando zip no está instalado"
   fi
 }
 
@@ -126,6 +137,14 @@ build_release_tag() {
   printf '%s\n' "$release_tag"
 }
 
+resolve_build_output_directory() {
+  local repository_directory="$1"
+  local build_output_directory
+
+  build_output_directory="${repository_directory}/dist"
+  printf '%s\n' "$build_output_directory"
+}
+
 create_release_notes_file() {
   local release_notes_file
 
@@ -133,10 +152,30 @@ create_release_notes_file() {
   printf '%s\n' "$release_notes_file"
 }
 
-remove_release_notes_file() {
+create_release_artifact_directory() {
+  local release_artifact_directory
+
+  release_artifact_directory="$(mktemp -d)"
+  printf '%s\n' "$release_artifact_directory"
+}
+
+build_release_artifact_path() {
+  local release_artifact_directory="$1"
+  local release_version="$2"
+  local release_artifact_filename
+  local release_artifact_path
+
+  release_artifact_filename="browser-homepage-v${release_version}.zip"
+  release_artifact_path="${release_artifact_directory}/${release_artifact_filename}"
+  printf '%s\n' "$release_artifact_path"
+}
+
+remove_temporary_release_files() {
   local release_notes_file="$1"
+  local release_artifact_directory="$2"
 
   rm -f "$release_notes_file"
+  rm -rf "$release_artifact_directory"
 }
 
 extract_release_notes() {
@@ -156,16 +195,48 @@ validate_release_tag_is_available() {
   fi
 }
 
+build_release_artifact() {
+  local build_output_directory="$1"
+  local release_artifact_path="$2"
+
+  generate_build_output
+  create_release_zip "$build_output_directory" "$release_artifact_path"
+  validate_release_zip "$release_artifact_path"
+}
+
+generate_build_output() {
+  npm run build
+}
+
+create_release_zip() {
+  local build_output_directory="$1"
+  local release_artifact_path="$2"
+
+  (
+    cd "$build_output_directory"
+    zip -q -r "$release_artifact_path" .
+  )
+}
+
+validate_release_zip() {
+  local release_artifact_path="$1"
+
+  if ! zip -T "$release_artifact_path" >/dev/null; then
+    fail "El artifact de release no es un ZIP válido"
+  fi
+}
+
 publish_release() {
   local release_tag="$1"
   local release_notes_file="$2"
+  local release_artifact_path="$3"
 
   git add package.json package-lock.json CHANGELOG.md
   git commit -m "chore(release): ${release_tag}"
   git tag "$release_tag"
   git push origin main
   git push origin "$release_tag"
-  gh release create "$release_tag" --title "$release_tag" --notes-file "$release_notes_file"
+  gh release create "$release_tag" "$release_artifact_path" --title "$release_tag" --notes-file "$release_notes_file"
 }
 
 report_published_release() {
