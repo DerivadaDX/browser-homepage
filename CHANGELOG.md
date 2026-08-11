@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.2.0](https://github.com/DerivadaDX/browser-homepage/compare/v2.1.0...v2.2.0) (2026-08-11)
+
+### Features
+
+* **release:** se agregó publicación del build como zip ([3d6f8c9](https://github.com/DerivadaDX/browser-homepage/commit/3d6f8c9f8cec2c1a9439e6fcbedbb7af63ee71ce))
 ## [2.1.0](https://github.com/DerivadaDX/browser-homepage/compare/v2.0.0...v2.1.0) (2026-08-11)
 
 ### Features
