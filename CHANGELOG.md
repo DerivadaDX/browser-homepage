@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.1.0](https://github.com/DerivadaDX/browser-homepage/compare/v2.0.0...v2.1.0) (2026-08-11)
+
+### Features
+
+* **accesos-directos:** se agregó importación y exportación de accesos directos ([a9b7507](https://github.com/DerivadaDX/browser-homepage/commit/a9b750715392028bd68bddff0afdcb73a4f9fc25))
+* **accesos-directos:** se agregó organización en la grilla ([1ebed28](https://github.com/DerivadaDX/browser-homepage/commit/1ebed28c685f0743512a50cb3d08b3b88287fa93))
 ## [2.0.0](https://github.com/DerivadaDX/browser-homepage/compare/v1.2.0...v2.0.0) (2026-08-10)
 
 ### ⚠ BREAKING CHANGES
