@@ -1,11 +1,11 @@
 .home-grid {
-  --shortcut-width: 72px;
+  --shortcut-width: 70px;
   --shortcut-height: 80px;
   display: grid;
   min-height: calc(100vh - 64px);
   grid-template-columns: repeat(auto-fill, var(--shortcut-width));
   grid-auto-rows: var(--shortcut-height);
-  gap: 20px 0;
+  gap: 15px 5px;
   align-content: start;
 }
 
@@ -17,12 +17,13 @@
   border: 0;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: none;
   color: inherit;
   font: inherit;
   text-decoration: none;
   touch-action: none;
+  transition: transform 200ms ease;
   user-select: none;
 }
 
@@ -43,12 +44,9 @@
   width: 56px;
   aspect-ratio: 1;
   place-items: center;
-  border-radius: 18px;
-  background: #202124;
+  border-radius: 16px;
+  background: rgb(217 217 222 / 25%);
   pointer-events: none;
-  transition:
-    background-color 160ms ease,
-    transform 160ms ease;
 }
 
 .shortcut-icon img {
@@ -57,34 +55,31 @@
 }
 
 .shortcut-initial {
-  font-size: 24px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 400;
 }
 
 .shortcut-label {
-  width: 100%;
+  width: 72px;
   overflow: hidden;
-  font-size: 13px;
-  line-height: 16px;
+  color: #d0d0d0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
   text-align: center;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 40%);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.shortcut:hover .shortcut-icon {
-  background: #303134;
+.shortcut:hover,
+.shortcut:focus-visible {
   transform: translateY(-2px);
 }
 
 .shortcut:focus-visible {
-  outline: 2px solid #8ab4f8;
+  outline: 2px solid rgb(255 255 255 / 60%);
   outline-offset: 4px;
-  border-radius: 4px;
-}
-
-.shortcut:focus-visible .shortcut-icon {
-  background: #303134;
-  transform: translateY(-2px);
 }
 
 .shortcut-context-menu {

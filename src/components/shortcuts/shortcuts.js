@@ -4,9 +4,10 @@
   const storageKey = 'browser-homepage.shortcuts';
   const apiIconSource = 'api';
   const uploadedIconSource = 'upload';
-  const shortcutWidth = 72;
+  const shortcutWidth = 70;
+  const shortcutColumnGap = 5;
   const shortcutHeight = 80;
-  const shortcutRowGap = 20;
+  const shortcutRowGap = 15;
   const dragMovementThreshold = 6;
   const shortcutExportFormat = 'browser-homepage.shortcuts';
   const shortcutExportVersion = 1;
@@ -306,7 +307,10 @@
     const relativePointerX = pointerX - gridRectangle.left;
     const relativePointerY = pointerY - gridRectangle.top;
     const columnCount = resolveGridColumnCount(grid);
-    const occupiedGridWidth = columnCount * shortcutWidth;
+    const occupiedColumnWidth = columnCount * shortcutWidth;
+    const interColumnGapCount = Math.max(0, columnCount - 1);
+    const occupiedColumnGapWidth = interColumnGapCount * shortcutColumnGap;
+    const occupiedGridWidth = occupiedColumnWidth + occupiedColumnGapWidth;
     const isInsideHorizontalBounds = relativePointerX >= 0 && relativePointerX < occupiedGridWidth;
     const isInsideVerticalBounds = relativePointerY >= 0 && relativePointerY < gridRectangle.height;
 
@@ -314,7 +318,8 @@
       return null;
     }
 
-    const columnIndex = Math.floor(relativePointerX / shortcutWidth);
+    const columnWidthWithGap = shortcutWidth + shortcutColumnGap;
+    const columnIndex = Math.floor(relativePointerX / columnWidthWithGap);
     const rowHeightWithGap = shortcutHeight + shortcutRowGap;
     const rowIndex = Math.floor(relativePointerY / rowHeightWithGap);
     const dropPosition = rowIndex * columnCount + columnIndex;
@@ -451,7 +456,9 @@
 
   function resolveGridColumnCount(grid) {
     const availableWidth = grid.clientWidth;
-    const calculatedColumnCount = Math.floor(availableWidth / shortcutWidth);
+    const widthIncludingTrailingGap = availableWidth + shortcutColumnGap;
+    const columnWidthWithGap = shortcutWidth + shortcutColumnGap;
+    const calculatedColumnCount = Math.floor(widthIncludingTrailingGap / columnWidthWithGap);
     const columnCount = Math.max(1, calculatedColumnCount);
     return columnCount;
   }
