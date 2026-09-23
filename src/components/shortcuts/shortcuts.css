@@ -31,11 +31,21 @@
   opacity: 0.45;
 }
 
+.shortcut-drag-preview {
+  --shortcut-width: 70px;
+  --shortcut-height: 80px;
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: none;
+}
+
 .shortcut-drop-target {
   width: var(--shortcut-width);
   height: var(--shortcut-height);
   border: 2px dashed #8ab4f8;
-  border-radius: 18px;
+  border-radius: 8px;
   pointer-events: none;
 }
 

@@ -41,6 +41,7 @@
       dragOriginY: null,
       draggedShortcutIndex: null,
       draggedShortcutElement: null,
+      dragPreviewElement: null,
       dropPosition: null,
       dropTargetElement: null,
       isDraggingShortcut: false,
@@ -283,6 +284,8 @@
 
     event.preventDefault();
 
+    updateShortcutDragPreview(shortcutInteractionState, event.clientX, event.clientY);
+
     const dropPosition = resolveDropPosition(grid, event.clientX, event.clientY);
     shortcutInteractionState.dropPosition = dropPosition;
     renderDropTarget(grid, shortcutInteractionState, dropPosition);
@@ -290,16 +293,38 @@
 
   function startShortcutDrag(grid, shortcutInteractionState) {
     const draggedShortcutElement = shortcutInteractionState.draggedShortcutElement;
+    const dragPreviewElement = createShortcutDragPreview(draggedShortcutElement);
     const dropTargetElement = document.createElement('span');
 
     dropTargetElement.className = 'shortcut-drop-target';
     dropTargetElement.setAttribute('aria-hidden', 'true');
     grid.append(dropTargetElement);
+    document.body.append(dragPreviewElement);
 
+    shortcutInteractionState.dragPreviewElement = dragPreviewElement;
     shortcutInteractionState.dropTargetElement = dropTargetElement;
     shortcutInteractionState.isDraggingShortcut = true;
     draggedShortcutElement.classList.add('shortcut-dragging');
     draggedShortcutElement.setPointerCapture(shortcutInteractionState.dragPointerId);
+  }
+
+  function createShortcutDragPreview(draggedShortcutElement) {
+    const dragPreviewElement = draggedShortcutElement.cloneNode(true);
+
+    dragPreviewElement.classList.add('shortcut-drag-preview');
+    dragPreviewElement.removeAttribute('href');
+    dragPreviewElement.setAttribute('aria-hidden', 'true');
+
+    return dragPreviewElement;
+  }
+
+  function updateShortcutDragPreview(shortcutInteractionState, pointerX, pointerY) {
+    const dragPreviewElement = shortcutInteractionState.dragPreviewElement;
+    const pointerLeft = `${pointerX}px`;
+    const pointerTop = `${pointerY}px`;
+
+    dragPreviewElement.style.left = pointerLeft;
+    dragPreviewElement.style.top = pointerTop;
   }
 
   function resolveDropPosition(grid, pointerX, pointerY) {
@@ -373,9 +398,11 @@
 
   function resetShortcutDragState(shortcutInteractionState) {
     const draggedShortcutElement = shortcutInteractionState.draggedShortcutElement;
+    const dragPreviewElement = shortcutInteractionState.dragPreviewElement;
     const dropTargetElement = shortcutInteractionState.dropTargetElement;
 
     draggedShortcutElement?.classList.remove('shortcut-dragging');
+    dragPreviewElement?.remove();
     dropTargetElement?.remove();
 
     shortcutInteractionState.dragPointerId = null;
@@ -383,6 +410,7 @@
     shortcutInteractionState.dragOriginY = null;
     shortcutInteractionState.draggedShortcutIndex = null;
     shortcutInteractionState.draggedShortcutElement = null;
+    shortcutInteractionState.dragPreviewElement = null;
     shortcutInteractionState.dropPosition = null;
     shortcutInteractionState.dropTargetElement = null;
     shortcutInteractionState.isDraggingShortcut = false;
