@@ -67,6 +67,9 @@
     const exportShortcuts = () => {
       handleAddShortcutContextMenuAction(options.onExport, options.contextMenu, contextMenuState);
     };
+    const configureGrid = () => {
+      handleAddShortcutContextMenuAction(options.onConfigureGrid, options.contextMenu, contextMenuState);
+    };
     const removeActiveShortcut = () => {
       handleShortcutContextMenuAction(options.onRemove, options.contextMenu, contextMenuState);
     };
@@ -82,6 +85,7 @@
     options.addButton.addEventListener('click', addShortcut);
     options.importButton.addEventListener('click', importShortcuts);
     options.exportButton.addEventListener('click', exportShortcuts);
+    options.configureGridButton.addEventListener('click', configureGrid);
     options.editButton.addEventListener('click', editActiveShortcut);
     options.removeButton.addEventListener('click', removeActiveShortcut);
     document.addEventListener('pointerdown', closeShortcutContextMenuOutside);

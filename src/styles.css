@@ -18,3 +18,37 @@ body {
     'Segoe UI',
     sans-serif;
 }
+
+@media (forced-colors: none) {
+  html,
+  .shortcut-grid-viewport {
+    scrollbar-width: thin;
+    scrollbar-color: #777 #171717;
+  }
+
+  @supports not (scrollbar-width: thin) {
+    html::-webkit-scrollbar,
+    .shortcut-grid-viewport::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    html::-webkit-scrollbar-track,
+    .shortcut-grid-viewport::-webkit-scrollbar-track,
+    html::-webkit-scrollbar-corner,
+    .shortcut-grid-viewport::-webkit-scrollbar-corner {
+      background: #171717;
+    }
+
+    html::-webkit-scrollbar-thumb,
+    .shortcut-grid-viewport::-webkit-scrollbar-thumb {
+      border-radius: 8px;
+      background: #777;
+    }
+
+    html::-webkit-scrollbar-thumb:hover,
+    .shortcut-grid-viewport::-webkit-scrollbar-thumb:hover {
+      background: #999;
+    }
+  }
+}

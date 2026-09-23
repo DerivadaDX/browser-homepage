@@ -2,6 +2,8 @@
   'use strict';
 
   const storageKey = 'browser-homepage.shortcuts';
+  const gridColumnsStorageKey = 'browser-homepage.grid-columns';
+  const gridSettingsStorageKey = 'browser-homepage.grid-settings';
   const apiIconSource = 'api';
   const uploadedIconSource = 'upload';
   const shortcutWidth = 70;
@@ -10,7 +12,8 @@
   const shortcutRowGap = 15;
   const dragMovementThreshold = 6;
   const shortcutExportFormat = 'browser-homepage.shortcuts';
-  const shortcutExportVersion = 1;
+  const shortcutExportVersion = 2;
+  const legacyShortcutExportVersion = 1;
   const maximumShortcutImportFileSize = 5 * 1024 * 1024;
 
   function main() {
@@ -24,8 +27,191 @@
     const shortcuts = loadShortcuts();
     const shortcutInteractionState = createShortcutInteractionState();
 
+    initializeGridSettings(shortcutElements.grid);
     renderStoredShortcuts(shortcuts, shortcutElements.grid);
+    registerGridSettingsInteractions(shortcutElements, shortcuts);
     registerShortcutInteractions(shortcutElements, shortcuts, shortcutInteractionState);
+  }
+
+  function initializeGridSettings(grid) {
+    const initialGridSettings = resolveInitialGridSettings(grid);
+    const gridSettings = loadGridSettings(initialGridSettings);
+
+    try {
+      persistGridSettings(gridSettings);
+    } catch {
+      // Keep a stable layout for this page even when browser storage is unavailable.
+    }
+
+    applyGridSettings(grid, gridSettings);
+  }
+
+  function resolveInitialGridSettings(grid) {
+    const availableWidth = grid.clientWidth;
+    const widthIncludingTrailingGap = availableWidth + shortcutColumnGap;
+    const columnWidthWithGap = shortcutWidth + shortcutColumnGap;
+    const availableColumnCapacity = widthIncludingTrailingGap / columnWidthWithGap;
+    const fittingColumnCount = Math.floor(availableColumnCapacity);
+    const positiveColumnCount = Math.max(1, fittingColumnCount);
+    const initialColumnCount = Math.min(100, positiveColumnCount);
+    const availableHeight = grid.clientHeight;
+    const heightIncludingTrailingGap = availableHeight + shortcutRowGap;
+    const rowHeightWithGap = shortcutHeight + shortcutRowGap;
+    const availableRowCapacity = heightIncludingTrailingGap / rowHeightWithGap;
+    const fittingRowCount = Math.floor(availableRowCapacity);
+    const positiveRowCount = Math.max(1, fittingRowCount);
+    const initialRowCount = Math.min(100, positiveRowCount);
+    const initialGridSettings = { columns: initialColumnCount, rows: initialRowCount };
+    return initialGridSettings;
+  }
+
+  function loadGridSettings(initialGridSettings) {
+    let columnCount = initialGridSettings.columns;
+    let rowCount = initialGridSettings.rows;
+
+    // Preserve the column preference saved before minimum rows were introduced.
+    try {
+      const savedColumnText = localStorage.getItem(gridColumnsStorageKey);
+      const savedColumnCount = Number(savedColumnText);
+      const hasValidSavedColumns = isValidGridDimension(savedColumnCount);
+
+      if (hasValidSavedColumns) {
+        columnCount = savedColumnCount;
+      }
+    } catch {
+      // Use the initial column count when browser storage is unavailable.
+    }
+
+    try {
+      const savedSettingsText = localStorage.getItem(gridSettingsStorageKey);
+      const savedSettings = JSON.parse(savedSettingsText);
+      const savedColumnCount = savedSettings?.columns;
+      const savedRowCount = savedSettings?.rows;
+      const hasValidSavedColumns = isValidGridDimension(savedColumnCount);
+      const hasValidSavedRows = isValidGridDimension(savedRowCount);
+
+      if (hasValidSavedColumns) {
+        columnCount = savedColumnCount;
+      }
+
+      if (hasValidSavedRows) {
+        rowCount = savedRowCount;
+      }
+    } catch {
+      // Recover invalid settings without discarding a valid legacy column preference.
+    }
+
+    const gridSettings = { columns: columnCount, rows: rowCount };
+    return gridSettings;
+  }
+
+  function persistGridSettings(gridSettings) {
+    const serializedGridSettings = JSON.stringify(gridSettings);
+    localStorage.setItem(gridSettingsStorageKey, serializedGridSettings);
+  }
+
+  function isValidGridDimension(dimensionCount) {
+    const isInteger = Number.isInteger(dimensionCount);
+    const isValidDimension = isInteger && dimensionCount >= 1 && dimensionCount <= 100;
+    return isValidDimension;
+  }
+
+  function applyGridSettings(grid, gridSettings) {
+    applyGridColumnCount(grid, gridSettings.columns);
+    applyGridRowCount(grid, gridSettings.rows);
+  }
+
+  function applyGridColumnCount(grid, columnCount) {
+    const columnWidthWithGap = shortcutWidth + shortcutColumnGap;
+    const gridWidthIncludingTrailingGap = columnCount * columnWidthWithGap;
+    const gridWidth = gridWidthIncludingTrailingGap - shortcutColumnGap;
+    const gridWidthText = `${gridWidth}px`;
+    const columnCountText = String(columnCount);
+
+    grid.dataset.columnCount = columnCountText;
+    grid.style.setProperty('--shortcut-grid-columns', columnCountText);
+    grid.style.setProperty('--shortcut-grid-width', gridWidthText);
+  }
+
+  function applyGridRowCount(grid, rowCount) {
+    const rowHeightWithGap = shortcutHeight + shortcutRowGap;
+    const gridHeightIncludingTrailingGap = rowCount * rowHeightWithGap;
+    const gridHeight = gridHeightIncludingTrailingGap - shortcutRowGap;
+    const gridHeightText = `${gridHeight}px`;
+    const rowCountText = String(rowCount);
+
+    grid.dataset.rowCount = rowCountText;
+    grid.style.setProperty('--shortcut-grid-height', gridHeightText);
+  }
+
+  function registerGridSettingsInteractions(shortcutElements, shortcuts) {
+    const closeDialog = () => {
+      shortcutElements.gridDialog.close();
+    };
+    const restoreGridFocus = () => {
+      shortcutElements.grid.focus({ preventScroll: true });
+    };
+    const saveGridSettings = event => {
+      handleGridSettingsSubmission(event, shortcutElements, shortcuts);
+    };
+
+    shortcutElements.closeGridDialogButton.addEventListener('click', closeDialog);
+    shortcutElements.cancelGridDialogButton.addEventListener('click', closeDialog);
+    shortcutElements.gridDialog.addEventListener('close', restoreGridFocus);
+    shortcutElements.gridForm.addEventListener('submit', saveGridSettings);
+  }
+
+  function openGridSettingsDialog(shortcutElements) {
+    const columnCount = resolveGridColumnCount(shortcutElements.grid);
+    const columnCountText = String(columnCount);
+    const rowCountText = shortcutElements.grid.dataset.rowCount;
+
+    shortcutElements.gridColumnsInput.value = columnCountText;
+    shortcutElements.gridRowsInput.value = rowCountText;
+    shortcutElements.gridColumnsInput.removeAttribute('aria-invalid');
+    shortcutElements.gridRowsInput.removeAttribute('aria-invalid');
+    shortcutElements.gridError.textContent = '';
+    shortcutElements.gridDialog.showModal();
+    shortcutElements.gridColumnsInput.focus();
+  }
+
+  function handleGridSettingsSubmission(event, shortcutElements, shortcuts) {
+    event.preventDefault();
+
+    const columnCount = shortcutElements.gridColumnsInput.valueAsNumber;
+    const rowCount = shortcutElements.gridRowsInput.valueAsNumber;
+    const hasValidColumnCount = isValidGridDimension(columnCount);
+    const hasValidRowCount = isValidGridDimension(rowCount);
+
+    shortcutElements.gridColumnsInput.removeAttribute('aria-invalid');
+    shortcutElements.gridRowsInput.removeAttribute('aria-invalid');
+
+    if (!hasValidColumnCount) {
+      shortcutElements.gridColumnsInput.setAttribute('aria-invalid', 'true');
+      shortcutElements.gridError.textContent = 'Enter a whole number from 1 to 100 for columns.';
+      shortcutElements.gridColumnsInput.focus();
+      return;
+    }
+
+    if (!hasValidRowCount) {
+      shortcutElements.gridRowsInput.setAttribute('aria-invalid', 'true');
+      shortcutElements.gridError.textContent = 'Enter a whole number from 1 to 100 for minimum rows.';
+      shortcutElements.gridRowsInput.focus();
+      return;
+    }
+
+    const gridSettings = { columns: columnCount, rows: rowCount };
+
+    try {
+      persistGridSettings(gridSettings);
+    } catch {
+      shortcutElements.gridError.textContent = 'Could not save grid settings. Check browser storage and try again.';
+      return;
+    }
+
+    applyGridSettings(shortcutElements.grid, gridSettings);
+    renderShortcutPositions(shortcutElements.grid, shortcuts);
+    shortcutElements.gridDialog.close();
   }
 
   function createShortcutInteractionState() {
@@ -84,7 +270,10 @@
       shortcutElements.importShortcutsInput.click();
     };
     const exportShortcuts = () => {
-      exportShortcutCollection(shortcuts);
+      exportShortcutCollection(shortcuts, shortcutElements.grid);
+    };
+    const configureGrid = () => {
+      openGridSettingsDialog(shortcutElements);
     };
     const contextMenuOptions = {
       grid: shortcutElements.grid,
@@ -92,11 +281,13 @@
       addButton: shortcutElements.addShortcutButton,
       importButton: shortcutElements.importShortcutsButton,
       exportButton: shortcutElements.exportShortcutsButton,
+      configureGridButton: shortcutElements.configureGridButton,
       editButton: shortcutElements.editShortcutButton,
       removeButton: shortcutElements.removeShortcutButton,
       onAdd: addShortcut,
       onImport: importShortcuts,
       onExport: exportShortcuts,
+      onConfigureGrid: configureGrid,
       onEdit: editShortcut,
       onRemove: removeActiveShortcut,
     };
@@ -106,6 +297,14 @@
 
   function resolveShortcutElements() {
     const grid = document.getElementById('shortcut-grid');
+    const configureGridButton = document.getElementById('configure-shortcut-grid');
+    const gridDialog = document.getElementById('shortcut-grid-dialog');
+    const gridForm = document.getElementById('shortcut-grid-form');
+    const gridColumnsInput = document.getElementById('shortcut-grid-columns');
+    const gridRowsInput = document.getElementById('shortcut-grid-rows');
+    const gridError = document.getElementById('shortcut-grid-error');
+    const closeGridDialogButton = document.getElementById('close-shortcut-grid-dialog');
+    const cancelGridDialogButton = document.getElementById('cancel-shortcut-grid-dialog');
     const contextMenu = document.getElementById('shortcut-context-menu');
     const addShortcutButton = document.getElementById('add-shortcut');
     const importShortcutsButton = document.getElementById('import-shortcuts');
@@ -130,6 +329,14 @@
     const formError = document.getElementById('shortcut-form-error');
     const shortcutElements = {
       grid,
+      configureGridButton,
+      gridDialog,
+      gridForm,
+      gridColumnsInput,
+      gridRowsInput,
+      gridError,
+      closeGridDialogButton,
+      cancelGridDialogButton,
       contextMenu,
       addShortcutButton,
       importShortcutsButton,
@@ -160,6 +367,14 @@
   function hasRequiredShortcutElements(shortcutElements) {
     const hasRequiredElements =
       shortcutElements.grid &&
+      shortcutElements.configureGridButton &&
+      shortcutElements.gridDialog &&
+      shortcutElements.gridForm &&
+      shortcutElements.gridColumnsInput &&
+      shortcutElements.gridRowsInput &&
+      shortcutElements.gridError &&
+      shortcutElements.closeGridDialogButton &&
+      shortcutElements.cancelGridDialogButton &&
       shortcutElements.contextMenu &&
       shortcutElements.addShortcutButton &&
       shortcutElements.importShortcutsButton &&
@@ -483,11 +698,8 @@
   }
 
   function resolveGridColumnCount(grid) {
-    const availableWidth = grid.clientWidth;
-    const widthIncludingTrailingGap = availableWidth + shortcutColumnGap;
-    const columnWidthWithGap = shortcutWidth + shortcutColumnGap;
-    const calculatedColumnCount = Math.floor(widthIncludingTrailingGap / columnWidthWithGap);
-    const columnCount = Math.max(1, calculatedColumnCount);
+    const columnCountText = grid.dataset.columnCount;
+    const columnCount = Number(columnCountText);
     return columnCount;
   }
 
@@ -997,13 +1209,18 @@
     shortcutElements.importShortcutsInput.addEventListener('change', importSelectedShortcutFile);
   }
 
-  function exportShortcutCollection(shortcuts) {
+  function exportShortcutCollection(shortcuts, grid) {
     try {
       const exportedShortcuts = createExportedShortcutCopies(shortcuts);
+      const columnCount = resolveGridColumnCount(grid);
+      const rowCountText = grid.dataset.rowCount;
+      const rowCount = Number(rowCountText);
+      const exportedGridSettings = { columns: columnCount, rows: rowCount };
       const shortcutExportDocument = {
         format: shortcutExportFormat,
         version: shortcutExportVersion,
         shortcuts: exportedShortcuts,
+        grid: exportedGridSettings,
       };
       const serializedShortcutExport = JSON.stringify(shortcutExportDocument, null, 2);
       const shortcutExportFileName = createShortcutExportFileName();
@@ -1086,25 +1303,65 @@
     }
 
     const importedShortcuts = shortcutImportResult.shortcuts;
-    const shortcutImportConfirmationMessage = createShortcutImportConfirmationMessage(shortcuts, importedShortcuts);
+    const importedGridSettings = shortcutImportResult.gridSettings;
+    const shortcutImportConfirmationMessage = createShortcutImportConfirmationMessage(
+      shortcuts,
+      importedShortcuts,
+      importedGridSettings
+    );
     const shortcutImportConfirmed = window.confirm(shortcutImportConfirmationMessage);
 
     if (!shortcutImportConfirmed) {
       return;
     }
 
-    const importedShortcutsSaved = saveShortcuts(importedShortcuts);
+    const importSaveError = saveImportedShortcutData(importedShortcuts, importedGridSettings);
 
-    if (!importedShortcutsSaved) {
-      window.alert(
-        'The shortcuts could not be imported because they could not be saved. Your current shortcuts are unchanged.'
-      );
+    if (importSaveError) {
+      window.alert(importSaveError);
       return;
+    }
+
+    if (importedGridSettings) {
+      applyGridSettings(shortcutElements.grid, importedGridSettings);
     }
 
     replaceShortcutCollection(shortcuts, importedShortcuts);
     replaceRenderedShortcutCollection(shortcutElements.grid, shortcuts);
     shortcutElements.grid.focus();
+  }
+
+  function saveImportedShortcutData(importedShortcuts, importedGridSettings) {
+    let previousShortcutData = null;
+    let shortcutsWereSaved = false;
+
+    try {
+      previousShortcutData = localStorage.getItem(storageKey);
+      const serializedShortcuts = JSON.stringify(importedShortcuts);
+
+      localStorage.setItem(storageKey, serializedShortcuts);
+      shortcutsWereSaved = true;
+
+      if (importedGridSettings) {
+        persistGridSettings(importedGridSettings);
+      }
+
+      return null;
+    } catch {
+      if (shortcutsWereSaved) {
+        try {
+          if (previousShortcutData === null) {
+            localStorage.removeItem(storageKey);
+          } else {
+            localStorage.setItem(storageKey, previousShortcutData);
+          }
+        } catch {
+          return 'Import failed and the saved shortcuts could not be restored. Browser storage may contain a partial import. Export your current shortcuts before reloading.';
+        }
+      }
+
+      return 'The import could not be saved. Your current shortcuts and grid settings are unchanged.';
+    }
   }
 
   async function readShortcutImportFile(selectedShortcutImportFile) {
@@ -1158,7 +1415,11 @@
       return invalidDocumentResult;
     }
 
-    const supportedDocumentProperties = ['format', 'version', 'shortcuts'];
+    const hasCurrentVersion = shortcutImportDocument.version === shortcutExportVersion;
+    const hasLegacyVersion = shortcutImportDocument.version === legacyShortcutExportVersion;
+    const supportedDocumentProperties = hasCurrentVersion
+      ? ['format', 'version', 'shortcuts', 'grid']
+      : ['format', 'version', 'shortcuts'];
     const hasOnlySupportedDocumentProperties = hasOnlySupportedProperties(
       shortcutImportDocument,
       supportedDocumentProperties
@@ -1182,7 +1443,7 @@
       return unsupportedFormatResult;
     }
 
-    const hasSupportedVersion = shortcutImportDocument.version === shortcutExportVersion;
+    const hasSupportedVersion = hasCurrentVersion || hasLegacyVersion;
 
     if (!hasSupportedVersion) {
       const unsupportedVersionResult = createShortcutImportResult(
@@ -1190,6 +1451,23 @@
         'The selected file uses an unsupported shortcut version.'
       );
       return unsupportedVersionResult;
+    }
+
+    let importedGridSettings = null;
+
+    if (hasCurrentVersion) {
+      const importedGrid = shortcutImportDocument.grid;
+      const hasValidGridSettings = isValidImportedGridSettings(importedGrid);
+
+      if (!hasValidGridSettings) {
+        const invalidGridResult = createShortcutImportResult(
+          null,
+          'The selected file must contain grid settings with whole numbers from 1 to 100 for columns and rows.'
+        );
+        return invalidGridResult;
+      }
+
+      importedGridSettings = { columns: importedGrid.columns, rows: importedGrid.rows };
     }
 
     const importedShortcutRecords = shortcutImportDocument.shortcuts;
@@ -1220,8 +1498,24 @@
       importedShortcuts.push(importedShortcut);
     }
 
-    const validImportResult = createShortcutImportResult(importedShortcuts, null);
+    const validImportResult = createShortcutImportResult(importedShortcuts, null, importedGridSettings);
     return validImportResult;
+  }
+
+  function isValidImportedGridSettings(importedGrid) {
+    const gridIsArray = Array.isArray(importedGrid);
+    const gridIsObject = typeof importedGrid === 'object' && importedGrid !== null && !gridIsArray;
+
+    if (!gridIsObject) {
+      return false;
+    }
+
+    const supportedGridProperties = ['columns', 'rows'];
+    const hasOnlySupportedGridProperties = hasOnlySupportedProperties(importedGrid, supportedGridProperties);
+    const hasValidColumns = isValidGridDimension(importedGrid.columns);
+    const hasValidRows = isValidGridDimension(importedGrid.rows);
+    const hasValidGridSettings = hasOnlySupportedGridProperties && hasValidColumns && hasValidRows;
+    return hasValidGridSettings;
   }
 
   function validateImportedShortcut(importedShortcutRecord, shortcutIndex, occupiedPositions) {
@@ -1330,15 +1624,19 @@
     return hasOnlySupportedProperties;
   }
 
-  function createShortcutImportResult(shortcuts, errorMessage) {
-    const shortcutImportResult = { shortcuts, errorMessage };
+  function createShortcutImportResult(shortcuts, errorMessage, gridSettings = null) {
+    const shortcutImportResult = { shortcuts, errorMessage, gridSettings };
     return shortcutImportResult;
   }
 
-  function createShortcutImportConfirmationMessage(shortcuts, importedShortcuts) {
+  function createShortcutImportConfirmationMessage(shortcuts, importedShortcuts, importedGridSettings) {
     const currentShortcutCount = shortcuts.length;
     const importedShortcutCount = importedShortcuts.length;
-    const shortcutImportConfirmationMessage = `Replace ${currentShortcutCount} current shortcuts with ${importedShortcutCount} imported shortcuts?`;
+    const shortcutReplacementMessage = `Replace ${currentShortcutCount} current shortcuts with ${importedShortcutCount} imported shortcuts?`;
+    const gridReplacementMessage = importedGridSettings
+      ? ` Grid settings will also be replaced: ${importedGridSettings.columns} columns and ${importedGridSettings.rows} minimum rows.`
+      : ' Your current grid settings will be kept.';
+    const shortcutImportConfirmationMessage = shortcutReplacementMessage + gridReplacementMessage;
     return shortcutImportConfirmationMessage;
   }
 

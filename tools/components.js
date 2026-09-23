@@ -19,6 +19,7 @@ module.exports = [
       'src/components/shortcuts/icons/pencil.svg',
       'src/components/shortcuts/icons/trash-2.svg',
       'src/components/shortcuts/icons/upload.svg',
+      'src/components/shortcuts/icons/settings.svg',
       'src/components/shortcuts/icons/lucide-LICENSE.txt',
     ],
     slot: '<home-shortcuts></home-shortcuts>',

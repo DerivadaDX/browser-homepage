@@ -1,4 +1,6 @@
-<nav id="shortcut-grid" class="home-grid" aria-label="Accesos directos" tabindex="0"></nav>
+<div class="shortcut-grid-viewport">
+  <nav id="shortcut-grid" class="home-grid" aria-label="Accesos directos" tabindex="0"></nav>
+</div>
 
 <div id="shortcut-context-menu" class="shortcut-context-menu" role="menu" hidden>
   <button id="add-shortcut" class="shortcut-context-action" type="button" role="menuitem">
@@ -18,6 +20,10 @@
     <img class="shortcut-context-icon" src="./components/shortcuts/upload.svg" alt="" aria-hidden="true" />
     <span>Export</span>
   </button>
+  <button id="configure-shortcut-grid" class="shortcut-context-action" type="button" role="menuitem">
+    <img class="shortcut-context-icon" src="./components/shortcuts/settings.svg" alt="" aria-hidden="true" />
+    <span>Grid settings</span>
+  </button>
   <button id="edit-shortcut" class="shortcut-context-action" type="button" role="menuitem">
     <img class="shortcut-context-icon" src="./components/shortcuts/pencil.svg" alt="" aria-hidden="true" />
     <span>Edit</span>
@@ -29,6 +35,54 @@
 </div>
 
 <input id="import-shortcuts-file" type="file" accept=".json,application/json" hidden />
+
+<dialog id="shortcut-grid-dialog" class="form-dialog" aria-labelledby="shortcut-grid-dialog-title">
+  <div class="form-dialog-header">
+    <h2 id="shortcut-grid-dialog-title">Grid settings</h2>
+    <button id="close-shortcut-grid-dialog" class="form-dialog-close" type="button" aria-label="Close">×</button>
+  </div>
+  <form id="shortcut-grid-form" class="shortcut-form" novalidate>
+    <div class="form-field">
+      <label for="shortcut-grid-columns">Columns</label>
+      <input
+        id="shortcut-grid-columns"
+        name="columns"
+        type="number"
+        min="1"
+        max="100"
+        step="1"
+        required
+        aria-describedby="shortcut-grid-help shortcut-grid-error"
+      />
+      <p id="shortcut-grid-help">
+        Choose 1–100 columns. Narrow windows scroll instead of rearranging icons. Changing the column count rearranges
+        the grid.
+      </p>
+      <span id="shortcut-grid-error" class="form-error" aria-live="polite"></span>
+    </div>
+    <div class="form-field">
+      <label for="shortcut-grid-rows">Minimum rows</label>
+      <input
+        id="shortcut-grid-rows"
+        name="rows"
+        type="number"
+        min="1"
+        max="100"
+        step="1"
+        required
+        aria-describedby="shortcut-grid-rows-help shortcut-grid-error"
+      />
+      <p id="shortcut-grid-rows-help">
+        Choose 1–100 minimum rows. Extra rows are added when shortcuts need them. Short windows scroll vertically
+        without shrinking the grid.
+      </p>
+    </div>
+    <div class="form-actions">
+      <button id="cancel-shortcut-grid-dialog" class="button button-secondary" type="button">Cancel</button>
+      <button class="button button-primary" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="shortcut-dialog" class="form-dialog" aria-labelledby="shortcut-dialog-title">
   <div class="form-dialog-header">

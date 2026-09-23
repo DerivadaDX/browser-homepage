@@ -1,9 +1,15 @@
+.shortcut-grid-viewport {
+  height: max(0px, calc(100dvh - 40px));
+  overflow: auto;
+}
+
 .home-grid {
   --shortcut-width: 70px;
   --shortcut-height: 80px;
   display: grid;
-  min-height: calc(100vh - 64px);
-  grid-template-columns: repeat(auto-fill, var(--shortcut-width));
+  min-height: var(--shortcut-grid-height, calc(100dvh - 64px));
+  width: max(100%, var(--shortcut-grid-width, 0px));
+  grid-template-columns: repeat(var(--shortcut-grid-columns, 1), var(--shortcut-width));
   grid-auto-rows: var(--shortcut-height);
   gap: 15px 5px;
   align-content: start;
