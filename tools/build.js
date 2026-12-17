@@ -19,6 +19,7 @@ function build() {
   const generatedHtml = insertComponentScripts(htmlWithComponents, componentsBuildResult.scriptTags);
 
   copyStaticAssets(buildPaths);
+  includeLicenseNotices(buildPaths);
   writeGeneratedHtml(buildPaths.outputIndexPath, generatedHtml);
 }
 
@@ -31,6 +32,9 @@ function resolveBuildPaths() {
   const faviconOutputPath = path.join(outputDirectory, 'favicon.ico');
   const globalStyleSourcePath = path.join(projectRoot, 'src', 'styles.css');
   const globalStyleOutputPath = path.join(outputDirectory, 'styles.css');
+  const licenseSourcePath = path.join(projectRoot, 'LICENSE');
+  const licenseOutputPath = path.join(outputDirectory, 'LICENSE');
+  const noticeOutputPath = path.join(outputDirectory, 'NOTICE.txt');
   const buildPaths = {
     projectRoot,
     sourceIndexPath,
@@ -40,6 +44,9 @@ function resolveBuildPaths() {
     faviconOutputPath,
     globalStyleSourcePath,
     globalStyleOutputPath,
+    licenseSourcePath,
+    licenseOutputPath,
+    noticeOutputPath,
   };
 
   return buildPaths;
@@ -188,6 +195,19 @@ function insertComponentScripts(html, scriptTags) {
 function copyStaticAssets(buildPaths) {
   fs.copyFileSync(buildPaths.faviconSourcePath, buildPaths.faviconOutputPath);
   fs.copyFileSync(buildPaths.globalStyleSourcePath, buildPaths.globalStyleOutputPath);
+}
+
+function includeLicenseNotices(buildPaths) {
+  const notice = `Browser Homepage
+Copyright (c) 2025-2026 Iván Fernández (DerivadaDX)
+
+Licencia: GNU GPL versión 3 exclusivamente (GPL-3.0-only). Véase LICENSE.
+Código fuente: https://github.com/DerivadaDX/browser-homepage
+Íconos de Lucide y Feather: véase components/shortcuts/lucide-LICENSE.txt.
+`;
+
+  fs.copyFileSync(buildPaths.licenseSourcePath, buildPaths.licenseOutputPath);
+  fs.writeFileSync(buildPaths.noticeOutputPath, notice);
 }
 
 function writeGeneratedHtml(outputIndexPath, generatedHtml) {

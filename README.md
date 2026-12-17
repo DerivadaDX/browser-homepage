@@ -4,6 +4,9 @@
   <a href="https://github.com/DerivadaDX/browser-homepage/releases/latest">
     <img src="https://img.shields.io/github/v/release/DerivadaDX/browser-homepage" alt="Última versión">
   </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/license-GPL--3.0--only-blue" alt="Licencia GPL-3.0-only">
+  </a>
 </p>
 
 Browser Homepage es una página de inicio para navegadores de escritorio. Se abre desde un archivo local, sin necesidad
@@ -96,3 +99,13 @@ npm run lint
 
 `npm ci` instala las dependencias según `package-lock.json`. `npm run build` genera la página en `dist/`.
 Para revisar el resultado, abrir `dist/index.html` en el navegador. `npm run lint` analiza el código con ESLint.
+
+## Licencia
+
+Copyright (c) 2025-2026 Iván Fernández (DerivadaDX)
+
+Se permite redistribuir y modificar Browser Homepage bajo los términos de la
+[Licencia Pública General de GNU](LICENSE), exclusivamente en su versión 3 (`GPL-3.0-only`).
+
+Los íconos de Lucide, incluidos los derivados de Feather, conservan sus
+[avisos de autoría y licencias ISC y MIT](src/components/shortcuts/icons/lucide-LICENSE.txt).
