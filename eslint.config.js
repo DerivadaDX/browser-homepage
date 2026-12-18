@@ -1,14 +1,59 @@
-module.exports = [
+const eslintConfig = [
+  {
+    ignores: ['dist/**'],
+  },
   {
     files: ['**/*.js'],
     languageOptions: {
-      ecmaVersion: 11,
-      sourceType: 'module',
+      ecmaVersion: 2020,
+    },
+    rules: {
+      'no-undef': 'error',
+      'no-unused-vars': 'error',
+      'no-cond-assign': 'error',
+      'no-constant-condition': 'error',
+      'no-dupe-keys': 'error',
+      'no-duplicate-case': 'error',
+      'no-fallthrough': 'error',
+      'no-self-assign': 'error',
+      'no-unreachable': 'error',
+      'use-isnan': 'error',
+      'valid-typeof': 'error',
+      eqeqeq: 'error',
+      'prefer-const': 'error',
+      'no-var': 'error',
+    },
+  },
+  {
+    files: ['src/**/*.js'],
+    languageOptions: {
+      sourceType: 'script',
       globals: {
-        document: 'readonly',
         window: 'readonly',
+        document: 'readonly',
+        Element: 'readonly',
+        Node: 'readonly',
+        URL: 'readonly',
+        File: 'readonly',
+        Image: 'readonly',
+        AbortController: 'readonly',
+        fetch: 'readonly',
+        Blob: 'readonly',
+        FileReader: 'readonly',
+        localStorage: 'readonly',
       },
     },
-    rules: {},
+  },
+  {
+    files: ['tools/**/*.js', 'eslint.config.js'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: {
+        __dirname: 'readonly',
+        process: 'readonly',
+      },
+    },
   },
 ];
+
+module.exports = eslintConfig;
