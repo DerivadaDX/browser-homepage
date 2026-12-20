@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.4.0](https://github.com/DerivadaDX/browser-homepage/compare/v2.3.0...v2.4.0) (2026-12-20)
+
+### Features
+
+* **historial:** se incorporaron las opciones de deshacer y rehacer cambios ([6c21253](https://github.com/DerivadaDX/browser-homepage/commit/6c21253db4bdaa8e4f7459ee1fbc66dce9b204e2))
+* **iconos:** se incorporó la importación de íconos en formato svg ([adfc516](https://github.com/DerivadaDX/browser-homepage/commit/adfc5161b650d43e79c320e3c77c9c456c86b0c0))
 ## [2.3.0](https://github.com/DerivadaDX/browser-homepage/compare/v2.2.0...v2.3.0) (2026-09-23)
 
 ### Features
