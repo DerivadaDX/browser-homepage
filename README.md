@@ -40,7 +40,7 @@ Para crear el primer acceso, **hacer clic derecho en un espacio vacío de la cua
 
 1. Escribir el nombre en **Name** y la dirección en **URL**. Se admiten direcciones `https://`, `http://` y `file://`,
    así como rutas absolutas de Windows y Linux.
-2. Para usar un ícono propio, hacer clic en la vista previa y seleccionar una imagen PNG, JPEG, WebP, GIF o ICO de
+2. Para usar un ícono propio, hacer clic en la vista previa y seleccionar una imagen PNG, JPEG, WebP, GIF, ICO o SVG de
    hasta 2 MiB.
 3. Seleccionar **Save**. El acceso ocupará la primera posición libre.
 

@@ -98,10 +98,12 @@
     }
 
     const normalizedContentType = uploadedIconFile.type.toLowerCase();
-    const hasSupportedContentType = supportedIconContentTypes.has(normalizedContentType);
+    const isSvgUpload = normalizedContentType === 'image/svg+xml';
+    const isSupportedRasterImage = supportedIconContentTypes.has(normalizedContentType);
+    const hasSupportedContentType = isSvgUpload || isSupportedRasterImage;
 
     if (!hasSupportedContentType) {
-      return 'Choose a PNG, JPEG, WebP, GIF, or ICO image.';
+      return 'Choose a PNG, JPEG, WebP, GIF, ICO, or SVG image.';
     }
 
     const hasValidByteLength = uploadedIconFile.size > 0 && uploadedIconFile.size <= maximumUploadedIconByteLength;
@@ -142,6 +144,12 @@
 
     const sourceWidth = uploadedIconImage.naturalWidth;
     const sourceHeight = uploadedIconImage.naturalHeight;
+    const hasValidDimensions = sourceWidth > 0 && sourceHeight > 0;
+
+    if (!hasValidDimensions) {
+      return null;
+    }
+
     const widthScale = normalizedIconSize / sourceWidth;
     const heightScale = normalizedIconSize / sourceHeight;
     const containedScale = Math.min(widthScale, heightScale);
