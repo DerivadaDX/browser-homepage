@@ -61,6 +61,14 @@ Ambos campos admiten valores enteros de 1 a 100:
 
 Si la ventana es más pequeña que la cuadrícula, se puede desplazar la vista sin alterar la distribución.
 
+## Deshacer y rehacer
+
+Con **Ctrl+Z** se puede deshacer la creación, edición, eliminación o reubicación de un acceso, un cambio en los
+ajustes de la cuadrícula o la importación de una colección completa. **Ctrl+Y** rehace el último cambio deshecho.
+En los campos de texto, ambos atajos conservan su función habitual.
+
+El historial conserva hasta 50 cambios en memoria.
+
 ## Almacenamiento y copias de seguridad
 
 Los accesos, sus íconos y posiciones y los ajustes de la cuadrícula se guardan en el almacenamiento local del

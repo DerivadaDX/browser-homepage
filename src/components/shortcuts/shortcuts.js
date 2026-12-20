@@ -15,6 +15,10 @@
   const shortcutExportVersion = 2;
   const legacyShortcutExportVersion = 1;
   const maximumShortcutImportFileSize = 5 * 1024 * 1024;
+  const historyLimit = 50;
+  const undoStack = [];
+  const redoStack = [];
+  let currentSnapshot = null;
 
   function main() {
     const shortcutElements = resolveShortcutElements();
@@ -29,8 +33,103 @@
 
     initializeGridSettings(shortcutElements.grid);
     renderStoredShortcuts(shortcuts, shortcutElements.grid);
+    initializeShortcutHistory(shortcutElements, shortcuts, shortcutInteractionState);
     registerGridSettingsInteractions(shortcutElements, shortcuts);
     registerShortcutInteractions(shortcutElements, shortcuts, shortcutInteractionState);
+  }
+
+  function initializeShortcutHistory(elements, shortcuts, interactionState) {
+    const initialSnapshot = captureSnapshot(elements.grid, shortcuts);
+    currentSnapshot = initialSnapshot;
+
+    const handleHistoryKey = event => {
+      const hasControlOnly = event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
+      if (!hasControlOnly || event.defaultPrevented || event.isComposing) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      if (key !== 'z' && key !== 'y') {
+        return;
+      }
+
+      const formField = event.target.closest('input, textarea, select');
+      const editing = formField || event.target.isContentEditable || elements.dialog.open || elements.gridDialog.open;
+      const dragPending = interactionState.dragPointerId !== null;
+      if (editing || dragPending) {
+        return;
+      }
+
+      event.preventDefault();
+      const isUndo = key === 'z';
+      const source = isUndo ? undoStack : redoStack;
+      const destination = isUndo ? redoStack : undoStack;
+      restoreSnapshot(source, destination, elements.grid, shortcuts, interactionState);
+    };
+
+    document.addEventListener('keydown', handleHistoryKey);
+  }
+
+  function captureSnapshot(grid, shortcuts) {
+    const columns = resolveGridColumnCount(grid);
+    const rows = Number(grid.dataset.rowCount);
+    const settings = { columns, rows };
+    const records = shortcuts.slice();
+    const snapshot = { settings, records };
+    return snapshot;
+  }
+
+  function matchesSnapshotRecord(shortcut, index) {
+    const previous = currentSnapshot.records[index];
+    const matches =
+      shortcut.name === previous.name &&
+      shortcut.url === previous.url &&
+      shortcut.position === previous.position &&
+      shortcut.iconDataUrl === previous.iconDataUrl &&
+      shortcut.iconSource === previous.iconSource;
+    return matches;
+  }
+
+  function recordShortcutChange(grid, shortcuts) {
+    const nextSnapshot = captureSnapshot(grid, shortcuts);
+    const previousSettings = currentSnapshot.settings;
+    const sameColumns = previousSettings.columns === nextSnapshot.settings.columns;
+    const sameRows = previousSettings.rows === nextSnapshot.settings.rows;
+    const sameCount = currentSnapshot.records.length === shortcuts.length;
+    const sameRecords = sameCount && shortcuts.every(matchesSnapshotRecord);
+    const unchanged = sameColumns && sameRows && sameRecords;
+    if (unchanged) {
+      return;
+    }
+
+    undoStack.push(currentSnapshot);
+    if (undoStack.length > historyLimit) {
+      undoStack.shift();
+    }
+    redoStack.length = 0;
+    currentSnapshot = nextSnapshot;
+  }
+
+  function restoreSnapshot(source, destination, grid, shortcuts, interactionState) {
+    const snapshot = source.at(-1);
+    if (!snapshot) {
+      return;
+    }
+
+    const saveError = saveShortcutCollection(snapshot.records, snapshot.settings);
+    if (saveError) {
+      window.alert(saveError);
+      return;
+    }
+
+    source.pop();
+    destination.push(currentSnapshot);
+    currentSnapshot = snapshot;
+    interactionState.contextMenuController?.hide();
+    applyGridSettings(grid, snapshot.settings);
+    replaceShortcutCollection(shortcuts, snapshot.records);
+    replaceRenderedShortcutCollection(grid, shortcuts);
+    grid.focus({ preventScroll: true });
   }
 
   function initializeGridSettings(grid) {
@@ -210,6 +309,7 @@
     }
 
     applyGridSettings(shortcutElements.grid, gridSettings);
+    recordShortcutChange(shortcutElements.grid, shortcuts);
     renderShortcutPositions(shortcutElements.grid, shortcuts);
     shortcutElements.gridDialog.close();
   }
@@ -674,6 +774,7 @@
     }
 
     synchronizeShortcuts(shortcuts, updatedShortcuts);
+    recordShortcutChange(grid, shortcuts);
     renderShortcutPositions(grid, shortcuts);
   }
 
@@ -776,6 +877,7 @@
     }
 
     shortcuts.splice(shortcutIndex, 1);
+    recordShortcutChange(shortcutElements.grid, shortcuts);
 
     removeRenderedShortcut(shortcutElements.grid, shortcutIndex);
     synchronizeRenderedShortcutIndexes(shortcutElements.grid);
@@ -932,6 +1034,7 @@
     const isEditingShortcut = shortcutInteractionState.dialogMode === 'edit';
     const activeShortcutIndex = shortcutInteractionState.activeShortcutIndex;
     const existingShortcut = isEditingShortcut ? shortcuts[activeShortcutIndex] : null;
+    const submissionSnapshot = currentSnapshot;
     const selectedIconFile = readSelectedIconFile(shortcutElements.iconInput);
 
     setShortcutSubmissionPending(shortcutElements.form, true);
@@ -943,6 +1046,10 @@
         existingShortcut,
         shortcutInteractionState.shouldUseAutomaticIcon
       );
+
+      if (!shortcutElements.dialog.open || submissionSnapshot !== currentSnapshot) {
+        return;
+      }
 
       if (shortcutIconResult.errorMessage) {
         setIconError(shortcutElements.iconButton, shortcutElements.iconError, shortcutIconResult.errorMessage);
@@ -1088,6 +1195,7 @@
 
     const shortcutIndex = shortcuts.length;
     shortcuts.push(savedShortcut);
+    recordShortcutChange(shortcutElements.grid, shortcuts);
     renderShortcut(savedShortcut, shortcutIndex, shortcutElements.grid);
     renderShortcutPositions(shortcutElements.grid, shortcuts);
     shortcutElements.dialog.close();
@@ -1107,6 +1215,7 @@
     }
 
     shortcuts[shortcutIndex] = savedShortcut;
+    recordShortcutChange(shortcutElements.grid, shortcuts);
     updateRenderedShortcut(shortcutElements.grid, shortcutIndex, savedShortcut);
     shortcutElements.dialog.close();
   }
@@ -1315,7 +1424,7 @@
       return;
     }
 
-    const importSaveError = saveImportedShortcutData(importedShortcuts, importedGridSettings);
+    const importSaveError = saveShortcutCollection(importedShortcuts, importedGridSettings);
 
     if (importSaveError) {
       window.alert(importSaveError);
@@ -1327,23 +1436,24 @@
     }
 
     replaceShortcutCollection(shortcuts, importedShortcuts);
+    recordShortcutChange(shortcutElements.grid, shortcuts);
     replaceRenderedShortcutCollection(shortcutElements.grid, shortcuts);
     shortcutElements.grid.focus();
   }
 
-  function saveImportedShortcutData(importedShortcuts, importedGridSettings) {
+  function saveShortcutCollection(shortcuts, gridSettings) {
     let previousShortcutData = null;
     let shortcutsWereSaved = false;
 
     try {
       previousShortcutData = localStorage.getItem(storageKey);
-      const serializedShortcuts = JSON.stringify(importedShortcuts);
+      const serializedShortcuts = JSON.stringify(shortcuts);
 
       localStorage.setItem(storageKey, serializedShortcuts);
       shortcutsWereSaved = true;
 
-      if (importedGridSettings) {
-        persistGridSettings(importedGridSettings);
+      if (gridSettings) {
+        persistGridSettings(gridSettings);
       }
 
       return null;
@@ -1356,11 +1466,11 @@
             localStorage.setItem(storageKey, previousShortcutData);
           }
         } catch {
-          return 'Import failed and the saved shortcuts could not be restored. Browser storage may contain a partial import. Export your current shortcuts before reloading.';
+          return 'The change failed and the saved shortcuts could not be restored. Export your current shortcuts before reloading.';
         }
       }
 
-      return 'The import could not be saved. Your current shortcuts and grid settings are unchanged.';
+      return 'The change could not be saved. Your current shortcuts and grid settings are unchanged.';
     }
   }
 
