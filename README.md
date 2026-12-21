@@ -19,7 +19,10 @@ de instalar una extensión ni de ejecutar un servidor.
 ## Vista previa
 
 <p align="center">
-  <img src="docs/browser-homepage.webp" alt="Cuadrícula de accesos directos con el menú contextual abierto en un espacio libre">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/browser-homepage-dark.webp">
+    <img src="docs/browser-homepage-light.webp" alt="Cuadrícula de accesos directos con el menú contextual abierto en un espacio libre y el submenú de temas desplegado">
+  </picture>
 </p>
 
 ## Instalación y configuración del navegador

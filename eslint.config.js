@@ -54,6 +54,17 @@ const eslintConfig = [
       },
     },
   },
+  {
+    files: ['tools/generate-preview.js'],
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        window: 'readonly',
+        document: 'readonly',
+        localStorage: 'readonly',
+      },
+    },
+  },
 ];
 
 module.exports = eslintConfig;
