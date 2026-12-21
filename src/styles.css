@@ -1,3 +1,38 @@
+:root {
+  --page-background: #000;
+  --text-color: #f5f5f5;
+  --scrollbar-track: #171717;
+  --scrollbar-thumb: #777;
+  --scrollbar-thumb-hover: #999;
+
+  --shortcut-icon-background: rgb(217 217 222 / 25%);
+  --shortcut-label-color: #d0d0d0;
+  --shortcut-label-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+  --shortcut-focus-outline: 2px solid rgb(255 255 255 / 60%);
+  --shortcut-drop-border: 2px dashed #8ab4f8;
+  --shortcut-drag-opacity: 0.45;
+
+  --panel-background: #202124;
+  --panel-border: 1px solid #3c4043;
+  --menu-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  --menu-icon-filter: brightness(0) invert(1);
+  --dialog-backdrop: rgb(0 0 0 / 70%);
+  --dialog-close-color: #d8dbe0;
+
+  --control-border-color: #5f6368;
+  --control-hover-background: #303134;
+  --control-focus-color: #8ab4f8;
+  --input-background: #171717;
+  --input-focus-shadow: 0 0 0 1px var(--control-focus-color);
+  --error-color: #f28b82;
+  --upload-overlay-background: rgb(0 0 0 / 45%);
+  --upload-icon-filter: brightness(0) invert(1);
+  --icon-remove-color: #f1f3f4;
+  --primary-button-background: #8ab4f8;
+  --primary-button-color: #101010;
+  --button-hover-filter: brightness(1.1);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -9,8 +44,8 @@ body {
 
 body {
   margin: 0;
-  background: #000;
-  color: #f5f5f5;
+  background: var(--page-background);
+  color: var(--text-color);
   font-family:
     system-ui,
     -apple-system,
@@ -23,7 +58,7 @@ body {
   html,
   .shortcut-grid-viewport {
     scrollbar-width: thin;
-    scrollbar-color: #777 #171717;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   }
 
   @supports not (scrollbar-width: thin) {
@@ -37,18 +72,18 @@ body {
     .shortcut-grid-viewport::-webkit-scrollbar-track,
     html::-webkit-scrollbar-corner,
     .shortcut-grid-viewport::-webkit-scrollbar-corner {
-      background: #171717;
+      background: var(--scrollbar-track);
     }
 
     html::-webkit-scrollbar-thumb,
     .shortcut-grid-viewport::-webkit-scrollbar-thumb {
       border-radius: 8px;
-      background: #777;
+      background: var(--scrollbar-thumb);
     }
 
     html::-webkit-scrollbar-thumb:hover,
     .shortcut-grid-viewport::-webkit-scrollbar-thumb:hover {
-      background: #999;
+      background: var(--scrollbar-thumb-hover);
     }
   }
 }
