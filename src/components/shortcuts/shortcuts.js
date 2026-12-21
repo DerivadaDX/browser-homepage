@@ -786,14 +786,32 @@
 
   function renderShortcutPositions(grid, shortcuts) {
     const columnCount = resolveGridColumnCount(grid);
+    const renderedShortcuts = grid.querySelectorAll('.shortcut');
+    const positionedElements = [];
 
-    for (let shortcutIndex = 0; shortcutIndex < shortcuts.length; shortcutIndex += 1) {
-      const shortcutSelector = `[data-shortcut-index="${shortcutIndex}"]`;
-      const shortcutElement = grid.querySelector(shortcutSelector);
-      const shortcut = shortcuts[shortcutIndex];
+    for (const element of renderedShortcuts) {
+      const shortcutIndex = Number(element.dataset.shortcutIndex);
+      const position = shortcuts[shortcutIndex].position;
+      const positionedElement = { element, position };
+      positionedElements.push(positionedElement);
+      applyGridPosition(element, position, columnCount);
+    }
 
-      if (shortcutElement) {
-        applyGridPosition(shortcutElement, shortcut.position, columnCount);
+    synchronizeShortcutTabOrder(grid, positionedElements);
+  }
+
+  function synchronizeShortcutTabOrder(grid, positionedElements) {
+    positionedElements.sort((first, second) => {
+      const positionDifference = first.position - second.position;
+      return positionDifference;
+    });
+
+    let nextElement = grid.firstElementChild;
+    for (const { element } of positionedElements) {
+      if (element !== nextElement) {
+        grid.insertBefore(element, nextElement);
+      } else {
+        nextElement = element.nextElementSibling;
       }
     }
   }
@@ -879,40 +897,31 @@
     shortcuts.splice(shortcutIndex, 1);
     recordShortcutChange(shortcutElements.grid, shortcuts);
 
-    removeRenderedShortcut(shortcutElements.grid, shortcutIndex);
-    synchronizeRenderedShortcutIndexes(shortcutElements.grid);
+    const grid = shortcutElements.grid;
+    const shortcutSelector = `[data-shortcut-index="${shortcutIndex}"]`;
+    const removedElement = grid.querySelector(shortcutSelector);
+    const focusTarget = removedElement.nextElementSibling || removedElement.previousElementSibling || grid;
+
+    removedElement.remove();
+    synchronizeRenderedShortcutIndexes(grid, shortcutIndex);
 
     shortcutInteractionState.activeShortcutIndex = null;
 
-    restoreFocusAfterShortcutRemoval(shortcutElements, shortcutIndex);
+    focusTarget.focus();
     return true;
   }
 
-  function removeRenderedShortcut(grid, shortcutIndex) {
-    const shortcutSelector = `[data-shortcut-index="${shortcutIndex}"]`;
-    const shortcutElement = grid.querySelector(shortcutSelector);
-
-    shortcutElement?.remove();
-  }
-
-  function synchronizeRenderedShortcutIndexes(grid) {
+  function synchronizeRenderedShortcutIndexes(grid, removedShortcutIndex) {
     const renderedShortcuts = grid.querySelectorAll('.shortcut');
 
-    for (let shortcutIndex = 0; shortcutIndex < renderedShortcuts.length; shortcutIndex += 1) {
-      const renderedShortcut = renderedShortcuts[shortcutIndex];
-      renderedShortcut.dataset.shortcutIndex = shortcutIndex;
+    for (const renderedShortcut of renderedShortcuts) {
+      const shortcutIndex = Number(renderedShortcut.dataset.shortcutIndex);
+      if (shortcutIndex > removedShortcutIndex) {
+        const updatedIndex = shortcutIndex - 1;
+        const updatedIndexText = String(updatedIndex);
+        renderedShortcut.dataset.shortcutIndex = updatedIndexText;
+      }
     }
-  }
-
-  function restoreFocusAfterShortcutRemoval(shortcutElements, removedShortcutIndex) {
-    const nextShortcutSelector = `[data-shortcut-index="${removedShortcutIndex}"]`;
-    const nextShortcut = shortcutElements.grid.querySelector(nextShortcutSelector);
-    const previousShortcutIndex = removedShortcutIndex - 1;
-    const previousShortcutSelector = `[data-shortcut-index="${previousShortcutIndex}"]`;
-    const previousShortcut = shortcutElements.grid.querySelector(previousShortcutSelector);
-    const focusTarget = nextShortcut || previousShortcut || shortcutElements.grid;
-
-    focusTarget.focus();
   }
 
   function openShortcutAddDialog(shortcutElements, shortcutInteractionState) {

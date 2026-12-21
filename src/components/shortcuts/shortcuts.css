@@ -103,12 +103,12 @@
   color: var(--text-color);
 }
 
-.shortcut:focus-visible .shortcut-icon,
-.home-grid:focus-visible {
+.shortcut:focus-visible .shortcut-icon {
   outline: var(--shortcut-focus-outline);
   outline-offset: -2px;
 }
 
+.home-grid:focus-visible,
 .shortcut:focus-visible {
   outline: none;
 }
