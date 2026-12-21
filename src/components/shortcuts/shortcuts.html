@@ -24,6 +24,33 @@
     <img class="shortcut-context-icon" src="./components/shortcuts/settings.svg" alt="" aria-hidden="true" />
     <span>Grid settings</span>
   </button>
+  <button
+    id="theme-trigger"
+    class="shortcut-context-action"
+    type="button"
+    role="menuitem"
+    aria-haspopup="menu"
+    aria-controls="theme-menu"
+    aria-expanded="false"
+  >
+    <img class="shortcut-context-icon" src="./components/shortcuts/system.svg" alt="" />
+    <span>Theme</span>
+    <span class="theme-arrow" aria-hidden="true">›</span>
+  </button>
+  <div id="theme-menu" class="shortcut-context-menu" role="menu" aria-labelledby="theme-trigger" hidden>
+    <button class="shortcut-context-action" type="button" role="menuitemradio" value="system" aria-checked="true">
+      <img class="shortcut-context-icon" src="./components/shortcuts/system.svg" alt="" />
+      <span>System</span>
+    </button>
+    <button class="shortcut-context-action" type="button" role="menuitemradio" value="light" aria-checked="false">
+      <img class="shortcut-context-icon" src="./components/shortcuts/light.svg" alt="" />
+      <span>Light</span>
+    </button>
+    <button class="shortcut-context-action" type="button" role="menuitemradio" value="dark" aria-checked="false">
+      <img class="shortcut-context-icon" src="./components/shortcuts/dark.svg" alt="" />
+      <span>Dark</span>
+    </button>
+  </div>
   <button id="edit-shortcut" class="shortcut-context-action" type="button" role="menuitem">
     <img class="shortcut-context-icon" src="./components/shortcuts/pencil.svg" alt="" aria-hidden="true" />
     <span>Edit</span>

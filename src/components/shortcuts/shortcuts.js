@@ -75,7 +75,8 @@
     const rows = Number(grid.dataset.rowCount);
     const settings = { columns, rows };
     const records = shortcuts.slice();
-    const snapshot = { settings, records };
+    const theme = document.documentElement.dataset.theme ?? 'system';
+    const snapshot = { settings, records, theme };
     return snapshot;
   }
 
@@ -102,6 +103,19 @@
       return;
     }
 
+    recordSnapshot(nextSnapshot);
+  }
+
+  function recordThemeChange(theme) {
+    if (currentSnapshot.theme === theme) {
+      return;
+    }
+
+    const nextSnapshot = { ...currentSnapshot, theme };
+    recordSnapshot(nextSnapshot);
+  }
+
+  function recordSnapshot(nextSnapshot) {
     undoStack.push(currentSnapshot);
     if (undoStack.length > historyLimit) {
       undoStack.shift();
@@ -116,16 +130,25 @@
       return;
     }
 
-    const saveError = saveShortcutCollection(snapshot.records, snapshot.settings);
-    if (saveError) {
-      window.alert(saveError);
-      return;
+    const themeChanged = snapshot.theme !== currentSnapshot.theme;
+    if (themeChanged) {
+      interactionState.contextMenuController.restoreTheme(snapshot.theme);
+    } else {
+      const saveError = saveShortcutCollection(snapshot.records, snapshot.settings);
+      if (saveError) {
+        window.alert(saveError);
+        return;
+      }
     }
 
     source.pop();
     destination.push(currentSnapshot);
     currentSnapshot = snapshot;
     interactionState.contextMenuController?.hide();
+    if (themeChanged) {
+      return;
+    }
+
     applyGridSettings(grid, snapshot.settings);
     replaceShortcutCollection(shortcuts, snapshot.records);
     replaceRenderedShortcutCollection(grid, shortcuts);
@@ -388,6 +411,7 @@
       onImport: importShortcuts,
       onExport: exportShortcuts,
       onConfigureGrid: configureGrid,
+      onThemeChange: recordThemeChange,
       onEdit: editShortcut,
       onRemove: removeActiveShortcut,
     };
@@ -1939,15 +1963,29 @@
 
   function renderShortcutIconImage(icon, iconSource, shortcutName) {
     const iconImage = document.createElement('img');
+    const applyIconContrast = () => {
+      if (iconImage.parentElement !== icon) {
+        return;
+      }
+
+      const iconCache = window.browserHomepage?.shortcutIconCache;
+      const lowContrastTheme = iconCache?.resolveLowContrastTheme(iconImage, iconSource);
+      if (lowContrastTheme) {
+        iconImage.dataset.lowContrastTheme = lowContrastTheme;
+      }
+    };
     const renderInitialFallback = () => {
-      renderShortcutInitial(icon, shortcutName);
+      if (iconImage.parentElement === icon) {
+        renderShortcutInitial(icon, shortcutName);
+      }
     };
 
     icon.replaceChildren();
     icon.classList.remove('shortcut-initial');
-    iconImage.src = iconSource;
     iconImage.alt = '';
+    iconImage.addEventListener('load', applyIconContrast, { once: true });
     iconImage.addEventListener('error', renderInitialFallback, { once: true });
+    iconImage.src = iconSource;
     icon.append(iconImage);
   }
 

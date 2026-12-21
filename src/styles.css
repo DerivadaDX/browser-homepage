@@ -1,39 +1,61 @@
 :root {
-  color-scheme: dark;
-  --page-background: #111317;
-  --text-color: #e9e7e2;
-  --muted-color: #a7abb3;
-  --accent-color: #eba3ae;
-  --accent-surface: #3d1c23;
+  color-scheme: light dark;
+  --page-background: light-dark(#f6f5f1, #111317);
+  --text-color: light-dark(#111317, #e9e7e2);
+  --muted-color: light-dark(#555c68, #a7abb3);
+  --accent-color: light-dark(#8c2635, #eba3ae);
+  --accent-surface: light-dark(#fae9ec, #3d1c23);
   --scrollbar-track: var(--page-background);
   --scrollbar-thumb: #707784;
   --scrollbar-thumb-hover: var(--muted-color);
 
   --shortcut-icon-background: var(--panel-background);
+  --dark-theme: 0;
+  --light-theme-icon-filter: invert(calc(1 - var(--dark-theme)));
+  --dark-theme-icon-filter: invert(var(--dark-theme));
   --shortcut-label-color: var(--muted-color);
   --shortcut-focus-outline: 2px solid var(--accent-color);
   --shortcut-drop-border: 2px dashed var(--accent-color);
   --shortcut-drag-opacity: 0.45;
 
-  --panel-background: #1b1e24;
-  --panel-border: 1px solid #2b3039;
-  --panel-shadow: inset 0 1px 0 rgb(255 255 255 / 3%), 0 8px 24px rgb(0 0 0 / 25%);
-  --menu-icon-filter: brightness(0) invert(1);
-  --dialog-backdrop: rgb(0 0 0 / 70%);
+  --panel-light: #ffffff;
+  --panel-dark: #1b1e24;
+  --panel-background: light-dark(var(--panel-light), var(--panel-dark));
+  --panel-border: 1px solid light-dark(#d7d9dd, #2b3039);
+  --panel-shadow:
+    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 3%)),
+    0 8px 24px light-dark(rgb(17 19 23 / 7%), rgb(0 0 0 / 25%));
+  --menu-icon-filter: brightness(0) invert(var(--dark-theme));
+  --dialog-backdrop: light-dark(rgb(17 19 23 / 35%), rgb(0 0 0 / 70%));
   --dialog-close-color: var(--muted-color);
 
   --control-border-color: #707784;
-  --control-hover-background: #262a32;
+  --control-hover-background: light-dark(#eeeff1, #262a32);
   --control-focus-color: var(--accent-color);
   --input-background: var(--page-background);
   --input-focus-shadow: 0 0 0 1px var(--control-focus-color);
-  --error-color: #ffab76;
+  --error-color: light-dark(#a13800, #ffab76);
   --upload-overlay-background: rgb(0 0 0 / 45%);
   --upload-icon-filter: brightness(0) invert(1);
   --icon-remove-color: var(--text-color);
   --primary-button-background: var(--accent-color);
   --primary-button-color: var(--page-background);
   --button-hover-filter: brightness(1.1);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --dark-theme: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --dark-theme: 1;
+  }
 }
 
 * {

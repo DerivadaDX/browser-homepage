@@ -68,6 +68,14 @@
   pointer-events: none;
 }
 
+.shortcut-icon img[data-low-contrast-theme='light'] {
+  filter: var(--light-theme-icon-filter);
+}
+
+.shortcut-icon img[data-low-contrast-theme='dark'] {
+  filter: var(--dark-theme-icon-filter);
+}
+
 .shortcut-icon img {
   width: 32px;
   height: 32px;
@@ -117,6 +125,7 @@
   position: fixed;
   z-index: 10;
   display: flex;
+  width: max-content;
   min-width: 128px;
   padding: 6px;
   border: var(--panel-border);
@@ -160,6 +169,23 @@
   transform: rotate(180deg);
 }
 
+.theme-arrow {
+  margin-left: auto;
+  font-size: 1.25em;
+  line-height: 1;
+}
+
+#theme-menu {
+  min-width: 152px;
+}
+
+.shortcut-context-action[aria-checked='true']::after {
+  margin-left: auto;
+  color: var(--accent-color);
+  content: '✓';
+}
+
+.shortcut-context-action[aria-expanded='true'],
 .shortcut-context-action:hover,
 .shortcut-context-action:focus-visible {
   background: var(--accent-surface);

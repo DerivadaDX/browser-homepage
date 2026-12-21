@@ -29,23 +29,138 @@
   function setupShortcutContextMenu(options) {
     const contextMenuState = createContextMenuState();
 
+    synchronizeThemeSelection(contextMenuState);
+    registerThemeInteractions(options, contextMenuState);
     registerContextMenuInteractions(options, contextMenuState);
 
     const hideContextMenu = () => {
       hideShortcutContextMenu(options.contextMenu);
     };
+    const restoreTheme = theme => {
+      applyTheme(theme, contextMenuState);
+    };
     const contextMenuController = {
       hide: hideContextMenu,
+      restoreTheme,
     };
     return contextMenuController;
   }
 
   function createContextMenuState() {
+    const themeTrigger = document.getElementById('theme-trigger');
+    const themeMenu = document.getElementById('theme-menu');
     const contextMenuState = {
       activeShortcutIndex: null,
       focusReturnTarget: null,
+      themeTrigger,
+      themeMenu,
     };
     return contextMenuState;
+  }
+
+  function synchronizeThemeSelection(state) {
+    const theme = document.documentElement.dataset.theme ?? 'system';
+    const triggerIcon = state.themeTrigger.querySelector('img');
+    const choices = state.themeMenu.querySelectorAll('button');
+
+    for (const choice of choices) {
+      const selected = choice.value === theme;
+      const checked = String(selected);
+      choice.setAttribute('aria-checked', checked);
+
+      if (selected) {
+        const choiceIcon = choice.querySelector('img');
+        const iconPath = choiceIcon.getAttribute('src');
+        triggerIcon.setAttribute('src', iconPath);
+      }
+    }
+  }
+
+  function registerThemeInteractions(options, state) {
+    const contextMenu = options.contextMenu;
+    const activateThemeMenu = () => {
+      openThemeMenu(contextMenu, state);
+    };
+    const selectTheme = event => {
+      const theme = event.currentTarget.value;
+      applyTheme(theme, state);
+      options.onThemeChange(theme);
+      closeThemeMenu(state);
+      hideShortcutContextMenu(contextMenu);
+      state.focusReturnTarget?.focus();
+    };
+    const choices = state.themeMenu.querySelectorAll('button');
+
+    registerThemeHover(contextMenu, state);
+    state.themeTrigger.addEventListener('click', activateThemeMenu);
+    for (const choice of choices) {
+      choice.addEventListener('click', selectTheme);
+    }
+  }
+
+  function registerThemeHover(contextMenu, state) {
+    let closeTimer;
+    const cancelClose = () => {
+      window.clearTimeout(closeTimer);
+    };
+    const handleActionEnter = event => {
+      if (event.pointerType !== 'mouse') {
+        return;
+      }
+
+      cancelClose();
+      if (event.currentTarget === state.themeTrigger) {
+        openThemeMenu(contextMenu, state, false);
+      } else if (!state.themeMenu.hidden) {
+        // Allow diagonal movement across a neighboring action into the submenu.
+        closeTimer = window.setTimeout(() => closeThemeMenu(state), 200);
+      }
+    };
+    const actions = contextMenu.querySelectorAll(':scope > button');
+    for (const action of actions) {
+      action.addEventListener('pointerenter', handleActionEnter);
+    }
+    state.themeMenu.addEventListener('pointerenter', cancelClose);
+    contextMenu.addEventListener('keydown', cancelClose);
+  }
+
+  function applyTheme(theme, state) {
+    const root = document.documentElement;
+    if (theme === 'system') {
+      delete root.dataset.theme;
+    } else {
+      root.dataset.theme = theme;
+    }
+
+    synchronizeThemeSelection(state);
+    try {
+      localStorage.setItem('browser-homepage.theme', theme);
+    } catch {
+      // The selection still applies to this page when storage is blocked.
+    }
+  }
+
+  function openThemeMenu(contextMenu, state, focusSelection = true) {
+    const parentBounds = contextMenu.getBoundingClientRect();
+    const triggerBounds = state.themeTrigger.getBoundingClientRect();
+    const menu = state.themeMenu;
+    menu.hidden = false;
+    const availableRight = window.innerWidth - parentBounds.right;
+    const menuBounds = menu.getBoundingClientRect();
+    const menuWidth = menuBounds.width;
+    const fitsRight = availableRight >= menuWidth;
+    const left = fitsRight ? parentBounds.right : parentBounds.left - menuWidth;
+    showShortcutContextMenu(menu, left, triggerBounds.top);
+    state.themeTrigger.setAttribute('aria-expanded', 'true');
+    if (focusSelection) {
+      const selectedChoice = menu.querySelector('[aria-checked="true"]');
+      selectedChoice.focus();
+    }
+  }
+
+  function closeThemeMenu(state) {
+    state.themeMenu.hidden = true;
+    state.themeTrigger.setAttribute('aria-expanded', 'false');
   }
 
   function registerContextMenuInteractions(options, contextMenuState) {
@@ -81,7 +196,7 @@
     };
 
     options.grid.addEventListener('contextmenu', openShortcutContextMenu);
-    options.grid.addEventListener('keydown', openShortcutContextMenuWithKeyboard);
+    document.addEventListener('keydown', openShortcutContextMenuWithKeyboard);
     options.addButton.addEventListener('click', addShortcut);
     options.importButton.addEventListener('click', importShortcuts);
     options.exportButton.addEventListener('click', exportShortcuts);
@@ -107,11 +222,15 @@
       return;
     }
 
-    event.preventDefault();
-
     const eventTarget = event.target;
-    const hasElementTarget = eventTarget instanceof Element;
-    const focusTarget = hasElementTarget ? eventTarget : options.grid;
+    const insideGrid = options.grid.contains(eventTarget);
+    const onPage = eventTarget === document.body || eventTarget === options.grid.parentElement;
+    if (!insideGrid && !onPage) {
+      return;
+    }
+
+    event.preventDefault();
+    const focusTarget = insideGrid ? eventTarget : options.grid;
     const focusTargetRectangle = focusTarget.getBoundingClientRect();
     const contextMenuLeft = focusTargetRectangle.left;
     const contextMenuTop = focusTargetRectangle.bottom;
@@ -138,6 +257,7 @@
     contextMenuState.activeShortcutIndex = shortcutIndex;
     contextMenuState.focusReturnTarget = focusReturnTarget;
 
+    closeThemeMenu(contextMenuState);
     synchronizeContextMenuActions(options, isRenderedShortcut);
     showShortcutContextMenu(options.contextMenu, contextMenuLeft, contextMenuTop);
 
@@ -178,13 +298,18 @@
   function showShortcutContextMenu(contextMenu, pointerX, pointerY) {
     contextMenu.hidden = false;
 
-    const maximumLeft = Math.max(0, window.innerWidth - contextMenu.offsetWidth);
-    const maximumTop = Math.max(0, window.innerHeight - contextMenu.offsetHeight);
-    const menuLeft = Math.min(Math.max(0, pointerX), maximumLeft);
-    const menuTop = Math.min(Math.max(0, pointerY), maximumTop);
+    const bounds = contextMenu.getBoundingClientRect();
+    const rightLimit = window.innerWidth - bounds.width;
+    const bottomLimit = window.innerHeight - bounds.height;
+    const boundedLeft = Math.min(pointerX, rightLimit);
+    const boundedTop = Math.min(pointerY, bottomLimit);
+    const menuLeft = Math.max(0, boundedLeft);
+    const menuTop = Math.max(0, boundedTop);
+    const left = `${menuLeft}px`;
+    const top = `${menuTop}px`;
 
-    contextMenu.style.left = `${menuLeft}px`;
-    contextMenu.style.top = `${menuTop}px`;
+    contextMenu.style.left = left;
+    contextMenu.style.top = top;
   }
 
   function handleShortcutContextMenuOutsidePointer(event, contextMenu) {
@@ -204,6 +329,29 @@
     }
 
     const pressedEscape = event.key === 'Escape';
+    const themeMenuOpen = !contextMenuState.themeMenu.hidden;
+    const onThemeTrigger = document.activeElement === contextMenuState.themeTrigger;
+    const openSubmenu = onThemeTrigger && event.key === 'ArrowRight';
+    const closeSubmenu = themeMenuOpen && (pressedEscape || event.key === 'ArrowLeft');
+
+    if (openSubmenu) {
+      event.preventDefault();
+      openThemeMenu(contextMenu, contextMenuState);
+      return;
+    }
+
+    if (closeSubmenu) {
+      event.preventDefault();
+      closeThemeMenu(contextMenuState);
+      contextMenuState.themeTrigger.focus();
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      hideShortcutContextMenu(contextMenu);
+      contextMenuState.focusReturnTarget?.focus();
+      return;
+    }
 
     if (pressedEscape) {
       event.preventDefault();
@@ -224,7 +372,9 @@
 
     event.preventDefault();
 
-    const visibleMenuActions = Array.from(contextMenu.querySelectorAll('[role="menuitem"]:not([hidden])'));
+    const activeMenu = themeMenuOpen ? contextMenuState.themeMenu : contextMenu;
+    const menuButtons = activeMenu.querySelectorAll(':scope > button:not([hidden])');
+    const visibleMenuActions = Array.from(menuButtons);
     const activeMenuActionIndex = visibleMenuActions.indexOf(document.activeElement);
     let nextMenuActionIndex = 0;
 

@@ -7,6 +7,12 @@
   const maximumUploadedIconByteLength = 2 * 1024 * 1024;
   const maximumIconDataUrlLength = Math.ceil((maximumIconByteLength * 4) / 3) + 100;
   const normalizedIconSize = 64;
+  const contrastSampleSize = 32;
+  const minimumIconContrast = 2;
+  const lowContrastThreshold = 0.8;
+  const maximumChannelSpread = 12;
+  const iconSchemes = new Map();
+  const maximumCachedSchemes = 128;
   const supportedIconContentTypes = new Set([
     'image/gif',
     'image/jpeg',
@@ -39,8 +45,133 @@
       createUploadedIconDataUrl,
       fetchCachedIconDataUrl,
       isValidCachedIconDataUrl,
+      resolveLowContrastTheme,
     };
     return shortcutIconCacheApi;
+  }
+
+  function resolveLowContrastTheme(image, source) {
+    if (iconSchemes.has(source)) {
+      const cachedScheme = iconSchemes.get(source);
+      return cachedScheme;
+    }
+
+    let scheme;
+    try {
+      scheme = analyzeIconContrast(image);
+    } catch {
+      // Canvas readback may be blocked or the image may be unavailable.
+      return null;
+    }
+
+    if (iconSchemes.size >= maximumCachedSchemes) {
+      const keys = iconSchemes.keys();
+      const oldest = keys.next();
+      iconSchemes.delete(oldest.value);
+    }
+    iconSchemes.set(source, scheme);
+    return scheme;
+  }
+
+  function analyzeIconContrast(image) {
+    const canvas = document.createElement('canvas');
+    canvas.width = contrastSampleSize;
+    canvas.height = contrastSampleSize;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) {
+      return null;
+    }
+
+    context.drawImage(image, 0, 0, contrastSampleSize, contrastSampleSize);
+    const sample = context.getImageData(0, 0, contrastSampleSize, contrastSampleSize);
+    const pixels = sample.data;
+    const visibleWeight = measureMonochromeWeight(pixels);
+    if (visibleWeight === 0) {
+      return null;
+    }
+
+    const styles = window.getComputedStyle(document.documentElement);
+    const lightBackground = styles.getPropertyValue('--panel-light');
+    const darkBackground = styles.getPropertyValue('--panel-dark');
+    const lightLoss = measureLowContrastWeight(context, image, pixels, lightBackground);
+    const darkLoss = measureLowContrastWeight(context, image, pixels, darkBackground);
+    const threshold = visibleWeight * lowContrastThreshold;
+    if (lightLoss > threshold && darkLoss < threshold) {
+      return 'light';
+    }
+    if (darkLoss > threshold && lightLoss < threshold) {
+      return 'dark';
+    }
+    return null;
+  }
+
+  function measureMonochromeWeight(pixels) {
+    let visibleWeight = 0;
+    let hasTransparentBackground = false;
+    for (let index = 0; index < pixels.length; index += 4) {
+      const alpha = pixels[index + 3];
+      if (alpha === 0) {
+        hasTransparentBackground = true;
+        continue;
+      }
+
+      // Ignore near-transparent edge pixels where RGB rounding can introduce color.
+      if (alpha >= 32) {
+        const red = pixels[index];
+        const green = pixels[index + 1];
+        const blue = pixels[index + 2];
+        const brightest = Math.max(red, green, blue);
+        const darkest = Math.min(red, green, blue);
+        const channelSpread = brightest - darkest;
+        if (channelSpread > maximumChannelSpread) {
+          return 0;
+        }
+      }
+      visibleWeight += alpha;
+    }
+
+    const monochromeWeight = hasTransparentBackground ? visibleWeight : 0;
+    return monochromeWeight;
+  }
+
+  function measureLowContrastWeight(context, image, pixels, background) {
+    context.fillStyle = background;
+    context.fillRect(0, 0, contrastSampleSize, contrastSampleSize);
+    const swatch = context.getImageData(0, 0, 1, 1);
+    const backgroundLuminance = relativeLuminance(swatch.data, 0);
+    context.drawImage(image, 0, 0, contrastSampleSize, contrastSampleSize);
+    const composite = context.getImageData(0, 0, contrastSampleSize, contrastSampleSize);
+
+    let lowContrastWeight = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      const alpha = pixels[index + 3];
+      if (alpha === 0) {
+        continue;
+      }
+
+      const luminance = relativeLuminance(composite.data, index);
+      const brighter = Math.max(luminance, backgroundLuminance);
+      const darker = Math.min(luminance, backgroundLuminance);
+      const contrast = (brighter + 0.05) / (darker + 0.05);
+      if (contrast < minimumIconContrast) {
+        lowContrastWeight += alpha;
+      }
+    }
+    return lowContrastWeight;
+  }
+
+  function relativeLuminance(pixels, index) {
+    const red = linearChannel(pixels[index]);
+    const green = linearChannel(pixels[index + 1]);
+    const blue = linearChannel(pixels[index + 2]);
+    const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    return luminance;
+  }
+
+  function linearChannel(channel) {
+    const value = channel / 255;
+    const linear = value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    return linear;
   }
 
   async function createUploadedIconDataUrl(uploadedIconFile) {
