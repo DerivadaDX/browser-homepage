@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.5.0](https://github.com/DerivadaDX/browser-homepage/compare/v2.4.0...v2.5.0) (2026-12-21)
+
+### Features
+
+* **themes:** se incorporó el selector de temas claro, oscuro y del sistema ([5b7edcf](https://github.com/DerivadaDX/browser-homepage/commit/5b7edcf87fd3d6941e82519dd55a174328268af0))
+
+### Bug Fixes
+
+* **navegación:** se corrigió el orden de tabulación de los accesos directos en la grilla ([9c17ecb](https://github.com/DerivadaDX/browser-homepage/commit/9c17ecb8d517b7a913396973d0af3d565adfe88f))
 ## [2.4.0](https://github.com/DerivadaDX/browser-homepage/compare/v2.3.0...v2.4.0) (2026-12-20)
 
 ### Features
