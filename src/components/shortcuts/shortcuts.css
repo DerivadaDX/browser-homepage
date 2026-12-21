@@ -52,6 +52,7 @@
   height: var(--shortcut-height);
   border: var(--shortcut-drop-border);
   border-radius: 8px;
+  background: var(--accent-surface);
   pointer-events: none;
 }
 
@@ -60,8 +61,10 @@
   width: 56px;
   aspect-ratio: 1;
   place-items: center;
+  border: var(--panel-border);
   border-radius: 16px;
   background: var(--shortcut-icon-background);
+  box-shadow: var(--panel-shadow);
   pointer-events: none;
 }
 
@@ -83,19 +86,31 @@
   font-weight: 600;
   line-height: 18px;
   text-align: center;
-  text-shadow: var(--shortcut-label-shadow);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.shortcut:hover,
-.shortcut:focus-visible {
+.shortcut:hover:not(:focus-visible) {
   transform: translateY(-2px);
 }
 
-.shortcut:focus-visible {
+.shortcut:hover .shortcut-icon {
+  background: var(--control-hover-background);
+}
+
+.shortcut:hover .shortcut-label,
+.shortcut:focus-visible .shortcut-label {
+  color: var(--text-color);
+}
+
+.shortcut:focus-visible .shortcut-icon,
+.home-grid:focus-visible {
   outline: var(--shortcut-focus-outline);
-  outline-offset: 4px;
+  outline-offset: -2px;
+}
+
+.shortcut:focus-visible {
+  outline: none;
 }
 
 .shortcut-context-menu {
@@ -108,7 +123,7 @@
   flex-direction: column;
   border-radius: 10px;
   background: var(--panel-background);
-  box-shadow: var(--menu-shadow);
+  box-shadow: var(--panel-shadow);
 }
 
 .shortcut-context-menu[hidden] {
@@ -147,8 +162,16 @@
 
 .shortcut-context-action:hover,
 .shortcut-context-action:focus-visible {
-  background: var(--control-hover-background);
-  outline: none;
+  background: var(--accent-surface);
+  color: var(--accent-color);
+}
+
+.shortcut-context-action:focus-visible,
+.form-dialog-close:focus-visible,
+.shortcut-icon-remove:focus-visible,
+.button:focus-visible {
+  outline: 2px solid var(--control-focus-color);
+  outline-offset: 2px;
 }
 
 .form-dialog {
@@ -157,6 +180,7 @@
   border: var(--panel-border);
   border-radius: 18px;
   background: var(--panel-background);
+  box-shadow: var(--panel-shadow);
   color: inherit;
 }
 
@@ -244,6 +268,11 @@
 .form-field input:focus {
   border-color: var(--control-focus-color);
   box-shadow: var(--input-focus-shadow);
+}
+
+.form-field input::placeholder {
+  color: var(--muted-color);
+  opacity: 1;
 }
 
 .shortcut-icon-picker-field {
@@ -337,7 +366,6 @@
 .shortcut-icon-remove:focus-visible {
   border-color: var(--control-focus-color);
   background: var(--control-hover-background);
-  outline: none;
 }
 
 @media (max-width: 560px) {
@@ -406,6 +434,10 @@
   border-color: var(--control-border-color);
   background: transparent;
   color: inherit;
+}
+
+.button-secondary:hover {
+  background: var(--control-hover-background);
 }
 
 .button-primary {

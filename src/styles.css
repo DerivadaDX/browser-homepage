@@ -1,35 +1,38 @@
 :root {
-  --page-background: #000;
-  --text-color: #f5f5f5;
-  --scrollbar-track: #171717;
-  --scrollbar-thumb: #777;
-  --scrollbar-thumb-hover: #999;
+  color-scheme: dark;
+  --page-background: #111317;
+  --text-color: #e9e7e2;
+  --muted-color: #a7abb3;
+  --accent-color: #eba3ae;
+  --accent-surface: #3d1c23;
+  --scrollbar-track: var(--page-background);
+  --scrollbar-thumb: #707784;
+  --scrollbar-thumb-hover: var(--muted-color);
 
-  --shortcut-icon-background: rgb(217 217 222 / 25%);
-  --shortcut-label-color: #d0d0d0;
-  --shortcut-label-shadow: 0 1px 4px rgb(0 0 0 / 40%);
-  --shortcut-focus-outline: 2px solid rgb(255 255 255 / 60%);
-  --shortcut-drop-border: 2px dashed #8ab4f8;
+  --shortcut-icon-background: var(--panel-background);
+  --shortcut-label-color: var(--muted-color);
+  --shortcut-focus-outline: 2px solid var(--accent-color);
+  --shortcut-drop-border: 2px dashed var(--accent-color);
   --shortcut-drag-opacity: 0.45;
 
-  --panel-background: #202124;
-  --panel-border: 1px solid #3c4043;
-  --menu-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  --panel-background: #1b1e24;
+  --panel-border: 1px solid #2b3039;
+  --panel-shadow: inset 0 1px 0 rgb(255 255 255 / 3%), 0 8px 24px rgb(0 0 0 / 25%);
   --menu-icon-filter: brightness(0) invert(1);
   --dialog-backdrop: rgb(0 0 0 / 70%);
-  --dialog-close-color: #d8dbe0;
+  --dialog-close-color: var(--muted-color);
 
-  --control-border-color: #5f6368;
-  --control-hover-background: #303134;
-  --control-focus-color: #8ab4f8;
-  --input-background: #171717;
+  --control-border-color: #707784;
+  --control-hover-background: #262a32;
+  --control-focus-color: var(--accent-color);
+  --input-background: var(--page-background);
   --input-focus-shadow: 0 0 0 1px var(--control-focus-color);
-  --error-color: #f28b82;
+  --error-color: #ffab76;
   --upload-overlay-background: rgb(0 0 0 / 45%);
   --upload-icon-filter: brightness(0) invert(1);
-  --icon-remove-color: #f1f3f4;
-  --primary-button-background: #8ab4f8;
-  --primary-button-color: #101010;
+  --icon-remove-color: var(--text-color);
+  --primary-button-background: var(--accent-color);
+  --primary-button-color: var(--page-background);
   --button-hover-filter: brightness(1.1);
 }
 
