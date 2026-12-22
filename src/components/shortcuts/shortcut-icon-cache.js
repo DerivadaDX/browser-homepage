@@ -123,7 +123,9 @@
         const brightest = Math.max(red, green, blue);
         const darkest = Math.min(red, green, blue);
         const channelSpread = brightest - darkest;
-        if (channelSpread > maximumChannelSpread) {
+        const roundingAllowance = 255 / alpha;
+        const allowedChannelSpread = maximumChannelSpread + roundingAllowance;
+        if (channelSpread > allowedChannelSpread) {
           return 0;
         }
       }
