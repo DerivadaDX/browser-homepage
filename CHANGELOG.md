@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.5.1](https://github.com/DerivadaDX/browser-homepage/compare/v2.5.0...v2.5.1) (2026-12-22)
+
+### Bug Fixes
+
+* **iconos:** se corrigió la detección de íconos monocromáticos con bordes semitransparentes ([4d3838d](https://github.com/DerivadaDX/browser-homepage/commit/4d3838d56cab9e3918b7f59433e35bcc4d352077))
 ## [2.5.0](https://github.com/DerivadaDX/browser-homepage/compare/v2.4.0...v2.5.0) (2026-12-21)
 
 ### Features

@@ -1,6 +1,6 @@
 {
   "name": "browser-homepage",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "description": "Homepage para browser con accesos directos.",
   "type": "commonjs",
   "scripts": {
